@@ -1,5 +1,5 @@
 /* Wiggle Room service worker. Bump SHELL on every release. */
-const SHELL = 'wiggle-shell-1.1.0';
+const SHELL = 'wiggle-shell-1.1.1';
 const ENGINE = 'wiggle-engine-0.10.32';            // tracking library + model, kept across app updates
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const isEngine = u => u.href.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/') ||

@@ -1,6 +1,6 @@
 # Wiggle Room
 
-Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.1.0.
+Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.1.1.
 
 ![How it works](docs/how-it-works.svg)
 
@@ -25,7 +25,7 @@ Every finished round with a score earns a sticker (24 to collect). Each game spe
 
     index.html   landing page
     app/         the app (single-file index.html, manifest, service worker, icons, screenshots)
-    docs/        README art
+    docs/        README and landing page art
 
 ## Run it
 
@@ -48,7 +48,7 @@ Video output works on most Galaxy S flagships and on iPhones with USB-C (Lightni
 - The big arrows turn the menu pages.
 - Grown-ups menu: press and hold with a finger for 2 seconds (home screen or game menu).
 - Grown-ups menu also sets: Letter Pop letters or numbers, self-adjusting difficulty, and the spoken voice. Voices come from the phone; iPhone can download better "Enhanced" voices in its accessibility settings.
-- "Try with touch" plays without a camera, for testing.
+- "See the games" browses and tries the games by touch, with no camera or setup. Swipe or use the arrows to turn pages.
 - Speed meter (Grown-ups): screen and tracking frame rate, delay, whether tracking runs in the background, and the "wiggle" movement reading used by Freeze Dance.
 
 ## Speed

@@ -13,9 +13,10 @@ main{max-width:860px;margin:0 auto;padding:48px 20px;text-align:center}
 img.icon{width:112px;height:112px;border-radius:28px}
 h1{font-size:clamp(40px,9vw,64px);line-height:1.1;margin:14px 0 6px}
 .go{display:inline-block;margin:26px 0;padding:18px 48px;border-radius:40px;background:#ffd23f;color:#24124f;font-weight:800;font-size:24px;text-decoration:none}
-.shot{width:100%;border-radius:22px;border:5px solid #fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:30px 0;text-align:left}
-.grid div{background:#35207a;border-radius:20px;padding:20px}
+.grid img{display:block;width:100%;height:auto;aspect-ratio:30/23}
+.grid h3,.grid p{padding:0 12px}.grid h3{margin-top:8px;font-size:16px;line-height:1.3}.grid p{padding-bottom:12px;font-size:14px;line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:30px 0;text-align:left}
+.grid div{background:#35207a;border-radius:20px;overflow:hidden}
 h2{margin:28px 0 8px}
 ol{text-align:left;max-width:600px;margin:0 auto;padding-left:22px}
 footer{margin-top:44px;font-size:14px;opacity:.7}footer a{color:#fff}
@@ -27,16 +28,16 @@ footer{margin-top:44px;font-size:14px;opacity:.7}footer a{color:#fff}
   <h1>Wiggle Room</h1>
   <p>Your body is the controller. Movement games for kids, played on the TV with just a phone.</p>
   <a class="go" href="app/">▶ Open the app</a>
-  <img class="shot" src="app/screenshot-menu.png" alt="The game menu">
+  <h2>Eight games</h2>
   <div class="grid">
-    <div><h3>Fruit Splash</h3><p>Swing your hands to splash fruit.</p></div>
-    <div><h3>Bubble Buddies</h3><p>Pop bubbles to free little friends.</p></div>
-    <div><h3>Star Hop</h3><p>Step, jump and duck to catch stars.</p></div>
-    <div><h3>Freeze Dance</h3><p>Dance, then be a statue.</p></div>
-    <div><h3>Balloon Keep-Up</h3><p>Bat the balloons and keep them up.</p></div>
-    <div><h3>Super Goalie</h3><p>Reach and step to block shots.</p></div>
-    <div><h3>Copy the Animal</h3><p>Match the shape with your arms.</p></div>
-    <div><h3>Letter Pop</h3><p>Listen, find the letter, pop it.</p></div>
+    <div><img src="docs/games/fruit.jpg" width="600" height="460" alt=""><h3>Fruit Splash</h3><p>Swing your hands to splash fruit.</p></div>
+    <div><img src="docs/games/bubble.jpg" width="600" height="460" alt=""><h3>Bubble Buddies</h3><p>Pop bubbles to free little friends.</p></div>
+    <div><img src="docs/games/hop.jpg" width="600" height="460" alt=""><h3>Star Hop</h3><p>Step, jump and duck to catch stars.</p></div>
+    <div><img src="docs/games/dance.jpg" width="600" height="460" alt=""><h3>Freeze Dance</h3><p>Dance, then be a statue.</p></div>
+    <div><img src="docs/games/balloon.jpg" width="600" height="460" alt=""><h3>Balloon Keep-Up</h3><p>Bat the balloons and keep them up.</p></div>
+    <div><img src="docs/games/goalie.jpg" width="600" height="460" alt=""><h3>Super Goalie</h3><p>Reach and step to block shots.</p></div>
+    <div><img src="docs/games/animal.jpg" width="600" height="460" alt=""><h3>Copy the Animal</h3><p>Match the shape with your arms.</p></div>
+    <div><img src="docs/games/letter.jpg" width="600" height="460" alt=""><h3>Letter Pop</h3><p>Listen, find the letter, pop it.</p></div>
   </div>
   <h2>Set up</h2>
   <ol>
