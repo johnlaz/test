@@ -1,8 +1,25 @@
 # Wiggle Room
 
-Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.0.1.
+Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.1.0.
 
 ![How it works](docs/how-it-works.svg)
+
+## Games
+
+| Game | What the child does | Needs |
+|---|---|---|
+| Fruit Splash | swipes fruit | hands |
+| Bubble Buddies | pops bubbles | hands |
+| Star Hop | steps, jumps, ducks | whole body |
+| Freeze Dance | dances, then holds still | whole body |
+| Balloon Keep-Up | bats balloons | hands |
+| Super Goalie | blocks shots | hands and stepping |
+| Copy the Animal | matches arm poses | arms |
+| Letter Pop | finds the letter or number called out and rests a hand on it | hands |
+
+Two players can play together in the hand games (Fruit Splash, Bubble Buddies, Balloon Keep-Up, Letter Pop). Whole-body games follow one child.
+
+Every finished round with a score earns a sticker (24 to collect). Each game speeds up or slows down a little to suit the child.
 
 ## Layout
 
@@ -27,9 +44,16 @@ Video output works on most Galaxy S flagships and on iPhones with USB-C (Lightni
 ## How to play
 
 - Reach out and hold a hand over a button to select it. Hands resting on the tummy or at the sides do nothing.
-- Only raised, moving hands score in games.
+- Games are built so that standing still, holding one pose or leaving arms out does not score. In Super Goalie the hand has to move to the ball. Wild flailing can still earn a few points in Balloon Keep-Up.
+- The big arrows turn the menu pages.
 - Grown-ups menu: press and hold with a finger for 2 seconds (home screen or game menu).
+- Grown-ups menu also sets: Letter Pop letters or numbers, self-adjusting difficulty, and the spoken voice. Voices come from the phone; iPhone can download better "Enhanced" voices in its accessibility settings.
 - "Try with touch" plays without a camera, for testing.
+- Speed meter (Grown-ups): screen and tracking frame rate, delay, whether tracking runs in the background, and the "wiggle" movement reading used by Freeze Dance.
+
+## Speed
+
+Body tracking runs in a background thread, so a slow model frame does not stall the graphics. If a browser cannot do that, the app falls back to running it on the page. If tracking stops, the app restarts it. Hands are predicted slightly ahead to hide camera delay. "Watch for other people" (Grown-ups) is on Auto: the app looks for extra people on menus and for a short while after seeing one. "Always" keeps the player locked during games too, at some cost in speed.
 
 ## Privacy and the tracking engine
 
