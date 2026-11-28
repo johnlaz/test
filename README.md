@@ -1,6 +1,6 @@
 # Wiggle Room
 
-Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.0.0.
+Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.0.1.
 
 ![How it works](docs/how-it-works.svg)
 

@@ -1,5 +1,5 @@
 /* Wiggle Room service worker. Bump SHELL on every release. */
-const SHELL = 'wiggle-shell-1.0.0';
+const SHELL = 'wiggle-shell-1.0.1';
 const ENGINE = 'wiggle-engine-0.10.32';            // tracking library + model, kept across app updates
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const isEngine = u => u.href.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/') ||
@@ -15,13 +15,13 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (isEngine(url)) {                                // cache first
-    e.respondWith(caches.open(ENGINE).then(async c => {
-      const hit = await c.match(e.request);
-      if (hit) return hit;
+    e.respondWith((async () => {
+      let c;                                            // storage trouble must never block the download
+      try { c = await caches.open(ENGINE); if (e.request.cache !== 'reload') { const hit = await c.match(e.request); if (hit) return hit; } } catch { /* go to network */ }
       const res = await fetch(e.request);
-      if (res.ok) e.waitUntil(c.put(e.request, res.clone()).catch(() => {}));
+      if (res.ok && c) e.waitUntil(c.put(e.request, res.clone()).catch(() => {}));
       return res;
-    }));
+    })());
   } else if (url.origin === location.origin) {        // network first, so updates arrive
     e.respondWith(caches.open(SHELL).then(async c => {
       const cached = async () => await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? c.match('index.html') : undefined);
