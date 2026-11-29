@@ -247,7 +247,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 <script>
 "use strict";
 /* ───────── basics ───────── */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const H = 720, TAU = Math.PI * 2;
 let W = 1280;                 // widens to match wide phone screens (see resize)
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32'; // pinned: do not bump without checking for telemetry
@@ -402,7 +402,7 @@ const Input = {
   pointers: new Map(),
   lead: 0,             // seconds of prediction, set from measured camera-to-result delay
   crowdAt: -99,        // last time more people than players were in view
-  body: { seen: false, lastSeen: 0, x: .5, duck: false, jump: false, rise: 0 },
+  body: { seen: false, lastSeen: 0, x: .5, duck: false, jump: false, rise: 0, lean: 0 },
   people: [],          // up to two tracked players, primary first
   hand(key, color) {
     let p = this.pointers.get(key);
@@ -519,15 +519,21 @@ const Body = (() => {
       if (b.base === undefined || t - b.lastSeen > 1.5) b.base = m.sy;
       b.rise = (b.base - m.sy) / u;
       // standing height: learned fast in the countdown, otherwise follows gently (frame-rate independent)
-      const tau = calibrating ? .2 : Math.abs(b.rise) < .16 ? .8 : 11;
+      // holdLow: a game asked for a long squat, so don't mistake it for a new standing height
+      const low = b.holdLow && b.rise < 0;
+      const tau = calibrating ? .2 : Math.abs(b.rise) < .16 ? .8 : low ? 60 : 11;
       b.base = lerp(b.base, m.sy, 1 - Math.exp(-gap / tau));
       b.duck = b.duck ? b.rise < -.22 : b.rise < -.34;
       b.jump = b.jump ? b.rise > .1 : b.rise > .2;
       b.jumpFor = b.jump ? (b.jumpFor || 0) + gap : 0; b.duckFor = b.duck ? (b.duckFor || 0) + gap : 0;
       // nobody stays airborne: a long "jump" or "duck" means the child moved nearer or farther
-      if (b.jumpFor > 1.2 || b.duckFor > 3.5) { b.base = m.sy; b.rise = 0; b.jump = b.duck = false; b.jumpFor = b.duckFor = 0; }
+      if (b.jumpFor > 1.2 || b.duckFor > (b.holdLow ? 9 : 3.5)) { b.base = m.sy; b.rise = 0; b.jump = b.duck = false; b.jumpFor = b.duckFor = 0; }
       lastSize = u;
       b.x = clamp((m.cx / vw - .5) * 1.9 + .5, 0, 1);
+      // sideways lean in shoulder widths, positive = toward the right of the screen.
+      // Shoulders against hips when the hips are in view, otherwise the slope of the shoulders.
+      const [sl, sr] = [m.P(11), m.P(12)].sort((p, q) => p.x - q.x);
+      b.lean = m.hips ? (m.cx - (m.P(23).x + m.P(24).x) / 2) / u : 1.5 * Math.sin(Math.atan2(sr.y - sl.y, sr.x - sl.x));
       // how much the player is moving, in shoulder-widths per second (for Freeze Dance).
       // Smoothed positions are compared across a fixed slice of time, so camera jitter and frame rate barely matter.
       if (!b.hist || t - b.lastSeen > .4) { b.hist = []; b.soft = null; b.motion = 0; }
@@ -1552,6 +1558,179 @@ function letterPop(env) {
   });
 }
 
+/* ───────── Game 9: Shape Rush ───────── */
+/* Foam walls rush forward. Each hole is cut from the very angles that are scored, and the child's own shape is drawn inside it. */
+const SHAPES = [
+  { id: 'tee', name: 'Big T', say: 'Make a T!', arms: [[0, 0], [0, 0]] },
+  { id: 'vee', name: 'Big V', say: 'Make a big V!', arms: [[40, 42], [40, 42]] },
+  { id: 'cactus', name: 'Cactus', say: 'Cactus arms!', arms: [[0, 90], [0, 90]] },
+  { id: 'rocket', name: 'Rocket', say: 'Reach up high!', arms: [[66, 86], [66, 86]] },
+  { id: 'updown', name: 'Up and Down', say: 'One arm up, one arm down!', arms: [[68, 70], [-50, -50]], sides: true },
+  { id: 'lean', name: 'Airplane', say: 'Tip over like an airplane!', arms: [[0, 0], [0, 0]], lean: 1, sides: true },
+  { id: 'frog', name: 'Frog Squat', say: 'Squat like a frog!', arms: [[0, 90], [0, 90]], squat: true },
+  { id: 'duck', name: 'Duck Under', say: 'Duck under!', arms: [[-35, -10], [-35, -10]], squat: true, tunnel: true }
+];
+const Wall = (() => {
+  const WW = 1100, HH = 560, RES = 1.5, SX = 550, SY = 240, U = 112, TILT = 22;
+  const REST = [-80, -86];
+  /* what has to be matched, as seen on screen. Leaning tips the arms along with the body. */
+  function pose(shape, mirror) {
+    const lean = (shape.lean || 0) * (mirror ? -1 : 1), a = mirror ? [shape.arms[1], shape.arms[0]] : shape.arms;
+    return { lean, tilt: lean * TILT, squat: shape.squat ? 1 : 0, tunnel: !!shape.tunnel, arms: [a[0].map(v => v + lean * TILT), a[1].map(v => v - lean * TILT)] };
+  }
+  /* a chunky person: cx = middle, sy = shoulder height when standing; pad fattens it to make the hole */
+  function person(g, cx, sy, u, p, pad, colors) {
+    const s = p.squat, top = sy + u * .66 * s, hip = top + u * 1.25, floor = sy + u * 2.15, c = Math.cos(p.tilt * Math.PI / 180), n = Math.sin(p.tilt * Math.PI / 180);
+    const turn = (x, y) => [cx + (x - cx) * c - (y - hip) * n, hip + (x - cx) * n + (y - hip) * c];
+    const line = (pts, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.stroke(); };
+    g.save(); g.lineCap = g.lineJoin = 'round';
+    for (const d of [-1, 1]) line([[cx + d * u * .3, hip], [cx + d * u * lerp(.4, .95, s), lerp((hip + floor) / 2, hip - u * .05, s)], [cx + d * u * lerp(.48, .75, s), floor]], colors.body, u * .28 + pad);
+    const torso = [turn(cx - u * .5, top), turn(cx + u * .5, top), turn(cx + u * .32, hip), turn(cx - u * .32, hip)];
+    line([...torso, torso[0]], colors.body, u * .26 + pad); g.fillStyle = colors.body; g.fill();
+    const head = turn(cx, top - u * .66);
+    line([turn(cx, top), head], colors.body, u * .3 + pad);
+    Art.circle(g, head[0], head[1], u * .46 + pad / 2, colors.body);
+    [-1, 1].forEach((d, i) => {
+      const a = p.arms[i] || REST, r = Math.PI / 180, from = turn(cx + d * u * .55, top);
+      const el = [from[0] + d * Math.cos(a[0] * r) * u * .8, from[1] - Math.sin(a[0] * r) * u * .8];
+      const hand = [el[0] + d * Math.cos(a[1] * r) * u * .75, el[1] - Math.sin(a[1] * r) * u * .75];
+      line([from, el, hand], colors.arms[i], u * .27 + pad); Art.circle(g, hand[0], hand[1], u * .2 + pad / 2, colors.arms[i]);
+    });
+    g.restore();
+    return head;
+  }
+  function paint(canvas, p, color) {
+    canvas.width = WW * RES; canvas.height = HH * RES;
+    const g = canvas.getContext('2d'); g.setTransform(RES, 0, 0, RES, 0, 0);
+    g.fillStyle = color; g.beginPath(); g.roundRect(0, 0, WW, HH, 44); g.fill(); g.save(); g.clip();
+    g.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 90; i++) { g.beginPath(); g.arc((i * 397 + 40) % WW, (i * 211 + 30) % HH, 6 + i * 7 % 19, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(36,18,79,.2)'; g.fillRect(0, HH - 30, WW, 30); g.restore();
+    g.strokeStyle = '#24124f'; g.lineWidth = 12; g.beginPath(); g.roundRect(6, 6, WW - 12, HH - 12, 40); g.stroke();
+    const cut = (pad, ink) => {
+      if (!p.tunnel) return person(g, SX, SY, U, p, pad, { body: ink, arms: [ink, ink] });
+      const top = SY - U * .62 - pad / 2; g.fillStyle = ink; g.beginPath(); g.roundRect(SX - 290 - pad / 2, top, 580 + pad, HH + 200 - top, 170); g.fill();
+    };
+    cut(U * .36 + 22, '#fff');
+    g.globalCompositeOperation = 'destination-out'; cut(U * .36, '#000'); g.globalCompositeOperation = 'source-over';
+    return canvas;
+  }
+  /* draw at (x, y) = the wall's own centre line, k = size */
+  function place(g, canvas, x, y, k, mirror) { g.save(); g.translate(x, y); g.scale(mirror ? -k : k, k); g.drawImage(canvas, -SX, -HH / 2 - 20, WW, HH); g.restore(); }
+  /* the player inside the hole, in the same coordinates */
+  function inside(g, x, y, k, p, colors) {
+    g.save(); g.translate(x, y); g.scale(k, k); g.translate(-SX, -HH / 2 - 20);
+    person(g, SX, SY, U, p, 14, { body: '#24124f', arms: ['#24124f', '#24124f'] });
+    const head = person(g, SX, SY, U, p, 0, colors); Art.face(g, head[0], head[1], U * .4); g.restore();
+  }
+  const cache = new Map();
+  const sample = (shape, color) => { const key = shape.id + color; if (!cache.has(key)) cache.set(key, paint(document.createElement('canvas'), pose(shape), color)); return cache.get(key); };
+  return { WW, HH, SX, TILT, REST, pose, person, paint, place, inside, sample };
+})();
+function shapeRush(env) {
+  const little = env.little, TOL = little ? 26 : 18, DEPTH = little ? .35 : .5, LEAN = little ? .2 : .28, X = W / 2, Y = 440;
+  const canvas = document.createElement('canvas'), COL = ['#ff5d73', '#7b5cff', '#ff8a3d', '#e0529c', '#2f9e8f', '#3f7fe0'];
+  let wall = null, last = null, bag = [], t = 0, count = 0, streak = 0;
+  const you = { arms: [Wall.REST.slice(), Wall.REST.slice()], tilt: 0, squat: 0 };
+  /* holding: a raised right arm that is part of the shape must not count as pointing at Pause */
+  const me = { score: 0, get holding() { return !!wall && wall.posing; } };
+  const shuffle = list => list.slice().sort(() => Math.random() - .5);
+  function choose() {
+    if (!count) return pick(SHAPES.slice(0, 2));                            // start with an easy one
+    const ok = s => s !== last && !(last.squat && s.squat);                 // never the same twice, never two squats running
+    if (!bag.some(ok)) bag.push(...shuffle(SHAPES));
+    return bag.splice(bag.findIndex(ok), 1)[0];
+  }
+  function next() {
+    const shape = choose(); last = shape; count++;
+    const mirror = !!shape.sides && Math.random() < .5;
+    wall = { shape, mirror, age: 0, lead: (little ? 5.6 : 4) / env.pace + (count === 1 ? 1 : 0), held: [0, 0], from: null, moved: false, done: 0, fit: [0, 0], good: false, flip: false, tapped: false, posing: false, bits: [] };
+    Wall.paint(canvas, Wall.pose(shape, mirror), COL[(count - 1) % COL.length]);
+    env.body().holdLow = !!shape.squat; env.say(shape.say, 1); env.sound('go');
+  }
+  /* how close is the player to the hole (or, for little ones, its mirror image)? */
+  function check(have, b, mirror) {
+    const p = Wall.pose(wall.shape, mirror), tol = TOL + (p.lean ? 14 : 0);
+    const fit = p.tunnel ? [1, 1] : [armMatch(have[0], p.arms[0], tol), armMatch(have[1], p.arms[1], tol)];
+    const low = p.squat ? b.rise <= -DEPTH : b.rise > -DEPTH - .15;
+    const tipped = !p.lean || b.lean * p.lean >= LEAN;
+    return { fit, good: b.seen && low && tipped && Math.min(...fit) >= .75 };
+  }
+  function judge() {
+    const side = wall.held[0] >= wall.held[1] ? 0 : 1, pass = env.camera ? wall.held[side] >= .22 : wall.tapped;
+    wall.done = 1.5; wall.flip = !!side; wall.pass = pass;
+    if (pass) {
+      streak++; const pts = streak >= 3 ? 7 : 5; me.score += pts; wall.text = streak >= 3 ? `${streak} in a row! +7` : 'You fit! +5';
+      for (const x of [X - 380, X + 380]) env.juice.burst(x, 420, '#ffd23f', 26);
+      env.juice.ring(X, 400, '#3ddc97', 220); env.juice.bump(.12, 4); env.sound('bonus', streak - 1);
+    } else {
+      streak = 0; wall.text = pick(['Splat!', 'Foam party!', 'Ka-poof!']);
+      for (let i = 0; i < 24; i++) { const cx = (i % 6 + .5) / 6, cy = ((i / 6 | 0) + .5) / 4; wall.bits.push({ i, x: (cx * Wall.WW - Wall.SX), y: (cy - .5) * Wall.HH - 20, vx: (cx - .5) * rand(700, 1300), vy: rand(-620, -80) + (cy - .5) * 500, a: 0, va: rand(-5, 5) }); }
+      env.juice.burst(X, 380, '#fff', 34); env.juice.bump(.22, 9); env.sound('splash'); env.sound('boing');
+    }
+  }
+  return Object.assign(me, {
+    resume() { if (wall && !wall.done) env.say(wall.shape.say, 0); },
+    update(dt) {
+      if (!wall) next();
+      t += dt;
+      const b = env.body(), have = env.arms(), ease = 1 - Math.exp(-dt * 16);
+      // the on-screen player
+      let arms = have.map(a => a || Wall.REST), tilt = env.camera && Math.abs(b.lean || 0) > .07 ? clamp(b.lean * 38, -30, 30) : 0, squat = env.camera ? clamp(-(b.rise || 0) / DEPTH, 0, 1) : 0;
+      if (!env.camera && wall.tapped) { const p = Wall.pose(wall.shape, wall.mirror); arms = p.arms; tilt = p.tilt; squat = p.squat; }
+      you.arms = you.arms.map((a, i) => a.map((v, j) => v + ((((arms[i][j] - v) % 360) + 540) % 360 - 180) * ease));
+      you.tilt = lerp(you.tilt, tilt, ease); you.squat = lerp(you.squat, squat, ease);
+      if (wall.done) {
+        wall.done -= dt; wall.age += dt;
+        for (const p of wall.bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1500 * dt; p.a += p.va * dt; }
+        if (wall.done <= 0) next();
+        return;
+      }
+      wall.age += dt;
+      // standing in one shape all round shouldn't win: something has to change after each wall appears
+      if (env.camera && b.seen) {
+        const f = wall.from || (wall.from = { arms: [null, null], lean: b.lean, rise: b.rise });
+        have.forEach((a, i) => { if (!a) return; if (!f.arms[i]) f.arms[i] = a; else if (angleGap(a[0], f.arms[i][0]) > 28 || angleGap(a[1], f.arms[i][1]) > 28) wall.moved = true; });
+        if (Math.abs(b.lean - f.lean) > .18 || Math.abs(b.rise - f.rise) > .25) wall.moved = true;
+      }
+      if (env.camera) {
+        const sides = [check(have, b, wall.mirror)];
+        if (little && wall.shape.sides) sides.push(check(have, b, !wall.mirror));
+        // the shape has to be there just as the wall arrives (a short window, to forgive camera lag)
+        if (wall.age >= wall.lead - .6 && wall.moved) sides.forEach((s, i) => { if (s.good) wall.held[i] += dt; });
+        // either way round counts here: a child making the shape back to front is still not pointing at Pause
+        wall.posing = !wall.shape.tunnel && [false, true].some(m => (!m || wall.shape.sides) && armMatch(have[1], Wall.pose(wall.shape, m ? !wall.mirror : wall.mirror).arms[1], TOL) > .35);
+        const shown = sides.find(s => s.good) || sides[0]; if (shown.good) wall.flip = shown !== sides[0]; wall.fit = shown.fit; wall.good = shown.good && wall.moved;
+      } else {
+        const k = scale();
+        if (env.hands().some(p => Math.abs(p.x - X) < 340 * k && Math.abs(p.y - Y) < 290 * k)) { if (!wall.tapped) env.sound('tick'); wall.tapped = true; }      // touch practice
+        wall.good = wall.tapped; wall.fit = wall.tapped ? [1, 1] : [0, 0];
+      }
+      if (wall.age >= wall.lead + .15) judge();
+    },
+    draw(g) {
+      Art.sky(g, '#22105c', '#6a35a8');
+      const hz = 330; g.fillStyle = '#1b0f45'; g.fillRect(0, hz, W, H - hz);
+      g.strokeStyle = 'rgba(125,223,242,.35)'; g.lineWidth = 4; g.beginPath(); for (let i = -7; i <= 7; i++) { g.moveTo(X + i * 40, hz); g.lineTo(X + i * 300, H); } g.stroke();
+      for (let i = 0; i < 6; i++) { const k = ((i + t * .9) % 6) / 6, y = hz + (H - hz) * k * k; g.globalAlpha = k; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.globalAlpha = 1;
+      for (let i = 0; i < 30; i++) { g.globalAlpha = .25 + .25 * Math.sin(t * 2 + i); Art.circle(g, (i * 233) % W, (i * 97) % (hz - 20), 3 + i % 3, '#fff'); } g.globalAlpha = 1;
+      if (!wall) return;
+      const k = scale(), won = wall.done && wall.pass, lost = wall.done && !wall.pass, gone = wall.done ? 1.5 - wall.done : 0;
+      const green = '#3ddc97', color = i => won || wall.good ? green : wall.fit[i] >= .75 ? green : wall.fit[i] > .35 ? '#ffd23f' : '#c9bdf0';
+      if (!wall.done) Wall.place(g, canvas, X, Y, k, wall.flip);     // a little one matching the other way round turns the hole to suit
+      const bob = won ? Math.abs(Math.sin(t * 11)) * 22 : 0, wobble = lost ? Math.sin(t * 30) * 14 * Math.max(0, 1 - gone) : 0;
+      Wall.inside(g, X + wobble, Y - bob, wall.done ? lerp(k, 1, clamp(gone / .2, 0, 1)) : k, you, { body: won || wall.good ? '#b6f5d8' : '#fff', arms: [color(0), color(1)] });
+      if (won && gone < .55) { g.globalAlpha = 1 - gone / .55; Wall.place(g, canvas, X, Y, 1 + gone * 2.4, wall.flip); g.globalAlpha = 1; }
+      if (lost) {
+        const cw = canvas.width / 6, ch = canvas.height / 4, dw = Wall.WW / 6, dh = Wall.HH / 4;
+        for (const p of wall.bits) { g.save(); g.translate(X + p.x, Y + p.y); g.rotate(p.a); g.drawImage(canvas, (p.i % 6) * cw, (p.i / 6 | 0) * ch, cw, ch, -dw / 2, -dh / 2, dw + 1, dh + 1); g.restore(); }
+      }
+      if (wall.done) banner(g, wall.text, X, 142, 66, wall.pass ? green : '#fff');
+      else banner(g, wall.good ? wall.shape.name + '  ✓' : env.camera ? wall.shape.name : 'Tap the wall!', X, 142, 54, wall.good ? green : '#ffd23f');
+    }
+  });
+  function scale() { const k = clamp(wall.age / wall.lead, 0, 1); return .46 + .54 * Math.pow(k, 1.7); }
+}
+
 GAMES.push(
   { id: 'dance', name: 'Freeze Dance', blurb: 'Dance, then stop!', make: freezeDance, goals: [20, 40], body: true,
     how: 'Dance while it says dance. When it says freeze, be a statue!', howBig: 'Dance big! When it says freeze, don’t move a muscle.',
@@ -1567,7 +1746,10 @@ GAMES.push(
     art(g, w, h, t) { Art.sky(g, '#157a6e', '#0b3f4a'); const k = (t / 2 | 0) % 3, p = POSES[[1, 4, 7][k]]; puppet(g, p.kind, 600, 470 + Math.sin(t * 3) * 10, 210, p.arms, ['#ffd23f', '#ffd23f']); } },
   { id: 'letter', name: 'Letter Pop', blurb: 'Find and pop', make: letterPop, goals: [12, 24],
     how: 'Listen, then pop the bubble that matches!', howBig: 'Find the matching bubble as fast as you can.',
-    art(g, w, h, t) { Art.sky(g, '#5b2a9d', '#c2487f'); const set = cfg.letters === 'numbers' ? ['1', '2', '3'] : cfg.letters === 'lower' ? ['a', 'b', 'c'] : ['A', 'B', 'C']; [[330, 400, 200, '#ffd23f'], [830, 280, 160, '#3ddc97'], [850, 660, 130, '#4cc9f0']].forEach(([x, y, r, c], i) => { const yy = y + Math.sin(t * 1.5 + i * 2) * 28; Art.circle(g, x, yy, r, c); Art.circle(g, x, yy, r * .8, '#fff'); g.fillStyle = '#24124f'; g.font = `700 ${r * 1.1}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(set[i], x, yy + 8); }); } }
+    art(g, w, h, t) { Art.sky(g, '#5b2a9d', '#c2487f'); const set = cfg.letters === 'numbers' ? ['1', '2', '3'] : cfg.letters === 'lower' ? ['a', 'b', 'c'] : ['A', 'B', 'C']; [[330, 400, 200, '#ffd23f'], [830, 280, 160, '#3ddc97'], [850, 660, 130, '#4cc9f0']].forEach(([x, y, r, c], i) => { const yy = y + Math.sin(t * 1.5 + i * 2) * 28; Art.circle(g, x, yy, r, c); Art.circle(g, x, yy, r * .8, '#fff'); g.fillStyle = '#24124f'; g.font = `700 ${r * 1.1}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(set[i], x, yy + 8); }); } },
+  { id: 'shape', name: 'Shape Rush', blurb: 'Fit through the wall', make: shapeRush, goals: [20, 40], body: true,
+    how: 'A wall is coming! Make the shape to slip through.', howBig: 'Match the hole before the wall reaches you. Three in a row scores more!',
+    art(g, w, h, t) { Art.sky(g, '#22105c', '#6a35a8'); g.fillStyle = '#1b0f45'; g.fillRect(0, 640, 1200, 300); const shape = SHAPES[[1, 2, 5][(t / 2 | 0) % 3]], k = 1.44 + Math.sin(t * 2) * .02; Wall.place(g, Wall.sample(shape, '#ff5d73'), 600, 450, k); Wall.inside(g, 600, 450, k, Wall.pose(shape), { body: '#fff', arms: ['#ffd23f', '#ffd23f'] }); } }
 );
 
 /* ───────── "do this" demos shown before each game (1200 × 600) ───────── */
@@ -1637,6 +1819,14 @@ const Demo = (() => {
       const bub = (x, y, ch) => { Art.circle(g, x, y, 82, '#ffd23f'); Art.circle(g, x, y, 66, '#fff'); g.fillStyle = '#24124f'; g.font = '700 90px Fredoka, system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y + 5); };
       if (k < .55) bub(at.x + 30, at.y - 5, set[0]); else { ring(g, at.x + 30, at.y - 5, (k - .55) / .35); banner(g, 'Yes!', at.x + 40, at.y - 20, 80, '#3ddc97'); }
       bub(900, 400, set[1]); banner(g, 'Find  ' + set[0], 220, 120, 80, '#ffd23f');
+    },
+    shape(g, t) {
+      bg(g, '#22105c', '#4a2578'); g.fillStyle = '#1b0f45'; g.fillRect(0, 430, 1200, 170);
+      const n = (t / 3.2 | 0) % 3, k = (t % 3.2) / 3.2, shape = SHAPES[[2, 0, 6][n]], p = Wall.pose(shape), go = ease((k - .2) / .35), near = .45 + .5 * Math.pow(clamp(k / .72, 0, 1), 1.7), fit = go >= 1, color = fit ? '#3ddc97' : '#c9bdf0';
+      const canvas = Wall.sample(shape, ['#ff5d73', '#7b5cff', '#ff8a3d'][n]), kid = { tilt: 0, squat: p.squat * go, arms: [mix(DOWN, p.arms[0], go), mix(DOWN, p.arms[1], go)] };
+      if (k < .72) Wall.place(g, canvas, 600, 308, near);
+      Wall.inside(g, 600, 308, near, kid, { body: fit ? '#b6f5d8' : '#fff', arms: [color, color] });
+      if (k >= .72) { const f = (k - .72) / .2; if (f < 1) { g.globalAlpha = 1 - f; Wall.place(g, canvas, 600, 308, near + f * 1.2); g.globalAlpha = 1; } banner(g, 'You fit!', 600, 80, 80, '#3ddc97'); }
     }
   };
 })();
@@ -1847,7 +2037,7 @@ const App = (() => {
   };
   const paceKey = () => `pace.${S.game.id}.${cfg.level}`;
   function newRound() {
-    env.little = cfg.level === 'little'; env.camera = S.mode === 'camera'; env.pace = cfg.auto ? clamp(+Store.get(paceKey(), 1) || 1, .8, 1.3) : 1; S.moodFor = 0; juice.bits = []; juice.words = []; juice.rings = []; juice.shake = 0;
+    env.little = cfg.level === 'little'; env.camera = S.mode === 'camera'; env.pace = cfg.auto ? clamp(+Store.get(paceKey(), 1) || 1, .8, 1.3) : 1; S.moodFor = 0; Input.body.holdLow = false; juice.bits = []; juice.words = []; juice.rings = []; juice.shake = 0;
     S.run = S.game.make(env); S.left = cfg.length; S.lostT = 0; hud(); countdown();
   }
   function countdown() { S.countdown = 3.4; S.lastNum = 0; show('count'); $('#count').textContent = ''; }
@@ -1983,7 +2173,7 @@ const App = (() => {
               if (!(h.x >= x0 && h.x <= x1 && h.y >= y0 && h.y <= y1)) continue;
               over.set(h.key, b);
               if (armed > .4) blocked.set(h.key, b);          // it was already there when the screen changed
-              if (blocked.get(h.key) === b || !(playing ? h.ready && !h.clamped && !cheering : h.reach)) continue;
+              if (blocked.get(h.key) === b || !(playing ? h.ready && !h.clamped && !cheering && !S.run.holding : h.reach)) continue;
               if (!hit || b === el) { hit = b; hitHand = h; }
             }
           }
@@ -2002,7 +2192,7 @@ const App = (() => {
         for (const h of Input.pointers.values()) {
           let c = cursors.get(h.key);
           if (!c) { c = document.createElement('div'); c.className = 'cur'; c.style.setProperty('--c', h.color); $('#cursors').append(c); cursors.set(h.key, c); }
-          const on = camera && h.on && !off && !['find', 'loading', 'error', 'start', 'lost'].includes(S.screen) && !(S.screen === 'play' && S.game.body && !(h.x > W - 330 && h.y < 220));
+          const on = camera && h.on && !off && !['find', 'loading', 'error', 'start', 'lost'].includes(S.screen) && !(S.screen === 'play' && S.game.body && !(h.x > W - 330 && h.y < 220 && !S.run.holding));
           c.style.display = on ? 'block' : 'none';
           if (on) { c.style.transform = `translate(${h.x}px,${h.y}px)`; c.classList.toggle('rest', selecting && !h.reach); c.style.setProperty('--p', h === owner ? p : 0); }
         }

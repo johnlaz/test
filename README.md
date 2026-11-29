@@ -1,6 +1,6 @@
 # Wiggle Room
 
-Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.2.0.
+Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.3.0.
 
 ![How it works](docs/how-it-works.svg)
 
@@ -16,6 +16,7 @@ Camera-powered movement games for kids. A phone does the body tracking and drive
 | Super Goalie | blocks shots | hands and stepping |
 | Copy the Animal | matches arm poses | arms |
 | Letter Pop | finds the letter or number called out and rests a hand on it | hands |
+| Shape Rush | fits the cutout in a foam wall before it arrives: arm shapes, a sideways lean, squats | whole body |
 
 Two players can play together in the hand games (Fruit Splash, Bubble Buddies, Balloon Keep-Up, Letter Pop). Whole-body games follow one child.
 
@@ -56,6 +57,10 @@ Connect to the TV by HDMI, centre a wide-angle USB webcam just above or below th
 - Grown-ups menu also sets: Letter Pop letters or numbers, self-adjusting difficulty, and the spoken voice. Voices come from the phone; iPhone can download better "Enhanced" voices in its accessibility settings.
 - "See the games" browses and tries the games by touch, with no camera or setup. Swipe or use the arrows to turn pages.
 - Speed meter (Grown-ups): screen and tracking frame rate, delay, whether tracking runs in the background, and the "wiggle" movement reading used by Freeze Dance.
+
+## Shape Rush
+
+Eight wall shapes: Big T, Big V, Cactus, Rocket, Up and Down, Airplane (lean), Frog Squat, Duck Under. The hole is drawn from the same angles that are scored, with the child's own figure inside it. The shape counts if it is there as the wall arrives. A miss costs no points. The youngest setting gives more time, more slack and accepts left/right mirrored. Leg poses (such as standing on one foot) are not tracked. Touch practice: tap the wall. Clear enough floor to squat and lean.
 
 ## Speed
 
