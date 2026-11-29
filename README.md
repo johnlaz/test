@@ -1,6 +1,8 @@
 # Wiggle Room
 
-Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.3.0.
+Your body is the controller. Movement games for kids, played on the TV with just a phone.
+
+Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.4.0.
 
 ![How it works](docs/how-it-works.svg)
 
@@ -10,6 +12,7 @@ Camera-powered movement games for kids. A phone does the body tracking and drive
 |---|---|---|
 | Fruit Splash | swipes fruit | hands |
 | Bubble Buddies | pops bubbles | hands |
+| Scrub & Find | brushes sand off dinosaur bones, or washes mud off hidden pictures | hands |
 | Star Hop | steps, jumps, ducks | whole body |
 | Freeze Dance | dances, then holds still | whole body |
 | Balloon Keep-Up | bats balloons | hands |
@@ -18,9 +21,17 @@ Camera-powered movement games for kids. A phone does the body tracking and drive
 | Letter Pop | finds the letter or number called out and rests a hand on it | hands |
 | Shape Rush | fits the cutout in a foam wall before it arrives: arm shapes, a sideways lean, squats | whole body |
 
-Two players can play together in the hand games (Fruit Splash, Bubble Buddies, Balloon Keep-Up, Letter Pop). Whole-body games follow one child.
+Two players can play together in the hand games (Fruit Splash, Bubble Buddies, Scrub & Find, Balloon Keep-Up, Letter Pop). Whole-body games follow one child.
 
-Every finished round with a score earns a sticker (24 to collect). Each game speeds up or slows down a little to suit the child.
+Every finished round with a score earns stars and a sticker (32 to collect). Each game speeds up or slows down a little to suit the child.
+
+## Wiggle Mix
+
+The big button at the top of the menu plays four games in a row, alternating hand games and whole-body games, with a countdown and a picture of what to do between them. It waits if nobody is in view, can be stopped at any point, and ends with a summary of stars and stickers. A stretch break that falls due mid-mix happens first, then the mix carries on.
+
+## Scrub & Find
+
+Dino Dig and Muddy Wash take turns. Moving an open hand across the screen brushes sand or wipes mud; a forearm helps too. A hand held still does nothing. If a child stalls, a "Here!" ring points at what is left. On touch, drag a finger.
 
 ## Layout
 
@@ -50,7 +61,7 @@ Connect to the TV by HDMI, centre a wide-angle USB webcam just above or below th
 
 - Reach out and hold a hand over a button to select it. Hands resting on the tummy or at the sides do nothing.
 - Games are built so that standing still, holding one pose or leaving arms out does not score. In Super Goalie the hand has to move to the ball. Wild flailing can still earn a few points in Balloon Keep-Up.
-- The big arrows turn the menu pages, as does a finger swipe.
+- The menu shows six games per page. The big arrows turn pages, as does a finger swipe.
 - During a game, a yellow border and "Take a step back" or "Come this way" appear if a player stays too close or near the edge of the picture.
 - Hand games draw a ribbon behind each moving hand.
 - Grown-ups menu: press and hold with a finger for 2 seconds (home screen or game menu).
@@ -61,6 +72,10 @@ Connect to the TV by HDMI, centre a wide-angle USB webcam just above or below th
 ## Shape Rush
 
 Eight wall shapes: Big T, Big V, Cactus, Rocket, Up and Down, Airplane (lean), Frog Squat, Duck Under. The hole is drawn from the same angles that are scored, with the child's own figure inside it. The shape counts if it is there as the wall arrives. A miss costs no points. The youngest setting gives more time, more slack and accepts left/right mirrored. Leg poses (such as standing on one foot) are not tracked. Touch practice: tap the wall. Clear enough floor to squat and lean.
+
+## Two copies
+
+`johnlaz/wiggle` is the released copy; `johnlaz/test` is for trying changes. They share one web address, so each keeps its own offline files, and the copy served from `/test/` keeps its own settings and stickers.
 
 ## Speed
 

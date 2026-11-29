@@ -1,5 +1,7 @@
 /* Wiggle Room service worker. Bump SHELL on every release. */
-const SHELL = 'wiggle-shell-1.3.0';
+// more than one copy of this app can live on the same web address, so the cache name carries the folder
+const HOME = new URL('./', self.location).pathname;
+const SHELL = 'wiggle-shell-1.4.0 ' + HOME;
 const ENGINE = 'wiggle-engine-0.10.32';            // tracking library + model, kept across app updates
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const isEngine = u => u.href.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/') ||
@@ -7,8 +9,8 @@ const isEngine = u => u.href.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  // other apps share this origin: only ever delete our own caches
-  .then(keys => Promise.all(keys.filter(k => k.startsWith('wiggle-') && k !== SHELL && k !== ENGINE).map(k => caches.delete(k))))
+  // other apps share this origin: only ever delete this copy's older caches (and ones from before names had a folder)
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('wiggle-shell-') && k !== SHELL && (k.endsWith(' ' + HOME) || !k.includes(' '))).map(k => caches.delete(k))))
   .then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
