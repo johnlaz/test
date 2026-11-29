@@ -95,6 +95,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .cur{position:absolute;left:0;top:0;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;display:none;pointer-events:none;background:conic-gradient(#fff calc(var(--p,0)*360deg),rgba(255,255,255,.22) 0)}
 .cur::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 5px #fff,0 6px 18px rgba(0,0,0,.45)}
 .cur.rest{opacity:.4}
+#nudge{position:absolute;inset:0;display:none;z-index:3;pointer-events:none;border:14px solid #ffd23f;animation:nudge .9s ease-in-out infinite alternate}
+#nudge.on{display:block}
+#nudge span{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;white-space:nowrap;background:#ffd23f;color:#24124f;border-radius:60px;padding:12px 38px;font-size:46px;font-weight:700;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+#nudge i{font-style:normal}
+@keyframes nudge{from{border-color:rgba(255,210,63,.35)}to{border-color:#ffd23f}}
 #chip{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:none;z-index:5;background:var(--coral);border-radius:30px;padding:8px 26px;font-size:24px;font-weight:700;pointer-events:none;white-space:nowrap}
 #fps{position:absolute;left:8px;bottom:4px;font:14px monospace;z-index:9;display:none;background:rgba(0,0,0,.6);padding:3px 7px;pointer-events:none}
 #grown{z-index:8;justify-content:flex-start;background:#1b0d40;padding:22px 40px}
@@ -219,6 +224,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
   <button class="btn" data-dwell="2.4" id="pauseBtn">II Pause</button>
   <canvas id="mirror" width="320" height="180"></canvas>
   <div id="count"></div>
+  <div id="nudge" aria-live="polite"><span><i></i><b></b></span></div>
 
   <section class="screen" id="grown">
     <h2>Grown-ups</h2>
@@ -241,7 +247,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 <script>
 "use strict";
 /* ───────── basics ───────── */
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const H = 720, TAU = Math.PI * 2;
 let W = 1280;                 // widens to match wide phone screens (see resize)
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32'; // pinned: do not bump without checking for telemetry
@@ -301,17 +307,18 @@ const Sound = (() => {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     s.connect(f); f.connect(g); g.connect(out || master); s.start(t); s.stop(t + dur);
   }
+  const semis = n => 2 ** (n / 12), CLIMB = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];     // each hit in a row sounds higher
   const fx = {
     tick: () => tone(620, .07, { vol: .15 }),
     select: () => { tone(520, .12, { type: 'triangle' }); tone(780, .18, { at: .08, type: 'triangle' }); },
     pop: () => { tone(rand(380, 520), .13, { to: 1200, vol: .4 }); noise(.07, 2500, .2); },
     splash: () => { noise(.28, rand(700, 1300), .4); tone(rand(260, 340), .15, { to: 110, vol: .25 }); },
-    bonus: () => [660, 830, 990, 1320].forEach((f, i) => tone(f, .18, { at: i * .06, type: 'triangle', vol: .3 })),
+    bonus: step => [660, 830, 990, 1320].forEach((f, i) => tone(f * semis((step || 0) / 3), .18, { at: i * .06, type: 'triangle', vol: .3 })),
     catch: () => { tone(880, .1, { type: 'triangle' }); tone(1320, .2, { at: .06, type: 'triangle', vol: .3 }); },
     oops: () => tone(240, .35, { to: 120, type: 'triangle', vol: .35 }),
     warn: () => { tone(700, .12, { type: 'square', vol: .12 }); tone(700, .12, { at: .18, type: 'square', vol: .12 }); },
     count: () => tone(523, .18, { type: 'triangle' }),
-    boing: () => { tone(rand(210, 250), .22, { to: 560, type: 'triangle', vol: .3 }); },
+    boing: step => { const f = step === undefined ? rand(210, 250) : 220 * semis(CLIMB[Math.min(step, CLIMB.length - 1)]); tone(f, .22, { to: f * 2.4, type: 'triangle', vol: .3 }); },
     kick: () => { tone(190, .12, { to: 70, vol: .45 }); noise(.06, 900, .15); },
     freeze: () => [1568, 1319, 1047, 784].forEach((f, i) => tone(f, .22, { at: i * .05, vol: .22 })),
     sticker: () => [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, .2, { at: i * .07, type: 'triangle', vol: .28 })),
@@ -373,7 +380,7 @@ const Sound = (() => {
     speechSynthesis.speak(u);
   }
   const resume = () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); };
-  return { unlock, resume, say, voices, mode: setMode, play: n => { if (cfg.sfx && fx[n]) fx[n](); }, hush: () => window.speechSynthesis && speechSynthesis.cancel() };
+  return { unlock, resume, say, voices, mode: setMode, play: (n, step) => { if (cfg.sfx && fx[n]) fx[n](step); }, hush: () => window.speechSynthesis && speechSynthesis.cancel() };
 })();
 
 /* ───────── smoothing (One Euro filter) ───────── */
@@ -451,6 +458,13 @@ const Body = (() => {
     if (u < vh * .035) return null;
     return { l, P, cx, sy, u, hips, vw, vh };
   }
+  /* is a player about to leave the picture? (checked during games; the setup screen is stricter) */
+  function zone(m) {
+    const size = m.u / m.vh, x = m.cx / m.vw, nose = m.P(0);
+    if (size > .3 || !m.hips && size > .23) return 'back';
+    if (nose.v > .5 && nose.y < m.vh * .03) return 'back';
+    return x < .14 ? 'right' : x > .86 ? 'left' : '';      // the picture is mirrored: say which way to go on screen
+  }
   function process(list, vw, vh, t) {
     found = (list || []).map(l => measure(l, vw, vh)).filter(Boolean);
     // keep each slot on the same person; new players = biggest and most central (ignores people far in the background)
@@ -498,6 +512,7 @@ const Body = (() => {
     const first = people.find(p => p.s === 0) || people[0];
     const b = Input.body;
     b.seen = !!first;
+    b.zone = people.map(p => zone(p.m)).find(Boolean) || '';
     if (first) {
       const { m, u } = first;
       const gap = clamp(t - b.lastSeen, 0, .25);
@@ -912,7 +927,10 @@ const Art = {
 
 /* ───────── shared effects ───────── */
 class Juice {
-  constructor() { this.bits = []; this.words = []; this.shake = 0; }
+  constructor() { this.bits = []; this.words = []; this.rings = []; this.shake = 0; this.amp = 0; }
+  ring(x, y, color = '#fff', r = 70) { this.rings.push({ x, y, r, color, life: 1 }); if (this.rings.length > 12) this.rings.shift(); }
+  /* a short camera shake; skipped for people who ask their device for less motion */
+  bump(time = .14, amp = 4) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; if (this.shake && this.amp > amp) return; this.shake = time; this.amp = amp; }
   burst(x, y, color, n = 18, speed = 520) {
     for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(speed * .25, speed); this.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: rand(5, 15), color, life: rand(.45, .9) }); }
     if (this.bits.length > 260) this.bits.splice(0, this.bits.length - 260);
@@ -922,9 +940,12 @@ class Juice {
     for (const b of this.bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 900 * dt; }
     for (const w of this.words) { w.life -= dt; w.y -= 80 * dt; }
     this.bits = this.bits.filter(b => b.life > 0); this.words = this.words.filter(w => w.life > 0);
+    for (const o of this.rings) o.life -= dt / .45;
+    this.rings = this.rings.filter(o => o.life > 0);
     this.shake = Math.max(0, this.shake - dt);
   }
   draw(g) {
+    for (const o of this.rings) { g.globalAlpha = o.life; g.beginPath(); g.arc(o.x, o.y, o.r * (1 + (1 - o.life) * 1.6), 0, TAU); g.lineWidth = 4 + 14 * o.life; g.strokeStyle = o.color; g.stroke(); }
     for (const b of this.bits) { g.globalAlpha = Math.min(1, b.life * 2.5); Art.circle(g, b.x, b.y, b.r, b.color); }
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const w of this.words) { g.globalAlpha = Math.min(1, w.life * 2.5); g.font = `700 ${w.size}px Fredoka, system-ui`; g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#24124f'; g.strokeText(w.text, w.x, w.y); g.fillStyle = w.color; g.fillText(w.text, w.x, w.y); }
@@ -981,6 +1002,8 @@ function fruitSplash(env) {
             env.juice.word(f.x, f.y, combo > 2 ? `Combo ×${combo}!` : f.kind === 'star' ? '+5!' : `+${pts}`, KINDS[f.kind]);
             stains.push({ x: f.x, y: f.y, r: f.r * 1.2, c: KINDS[f.kind], life: 2.2, seed: rand(0, 6) });
             env.sound(f.kind === 'star' || combo === 3 ? 'bonus' : 'splash');
+            if (f.kind === 'star' || f.kind === 'melon' || combo === 3) env.juice.ring(f.x, f.y, KINDS[f.kind], f.r);
+            if (f.kind === 'star') env.juice.bump();
           }
         }
       }
@@ -1020,7 +1043,7 @@ function bubbleBuddies(env) {
           env.juice.word(b.x, b.y - b.r, b.gold ? 'Gold! +5' : me.score % 10 === 0 ? pick(PRAISE) : '+1', b.gold ? '#ffd23f' : '#fff');
           freed.push({ x: b.x, y: b.y, r: b.r * .48, kind: b.kind, vy: -330, vx: rand(-150, 150), life: 1.6 });
           env.sound(b.gold ? 'bonus' : 'pop');
-          if (b.gold) for (let i = 0; i < 4; i++) spawn(false, H + rand(0, 200));
+          if (b.gold) { env.juice.ring(b.x, b.y, '#ffd23f', b.r); env.juice.bump(); for (let i = 0; i < 4; i++) spawn(false, H + rand(0, 200)); }
           break;
         }
       }
@@ -1239,8 +1262,8 @@ function balloonUp(env) {
           b.vx = clamp((b.x - p.x) * 3 + p.vx * .25, -360, 360); if (Math.abs(b.vx) < 60) b.vx += rand(-130, 130);
           b.cool = .4; b.squash = 1; me.score++; streak++;
           env.juice.burst(b.x, b.y + b.r * .6, '#fff', 9, 260);
-          if (streak % 5 === 0) { me.score += 2; env.juice.word(b.x, b.y - b.r, `${streak} in a row! +2`, '#ffd23f'); env.sound('bonus'); }
-          else { env.juice.word(b.x, b.y - b.r, '+1'); env.sound('boing'); }
+          if (streak % 5 === 0) { me.score += 2; env.juice.word(b.x, b.y - b.r, `${streak} in a row! +2`, '#ffd23f'); env.juice.ring(b.x, b.y, '#ffd23f', b.r); env.juice.bump(); env.sound('bonus', streak); }
+          else { env.juice.word(b.x, b.y - b.r, '+1'); env.sound('boing', streak - 1); }
           break;
         }
         if (b.y > H - b.r * .8 && b.vy > 0) {
@@ -1304,6 +1327,7 @@ function goalie(env) {
         if (!how && o.k > .86 && Math.abs(b.x - kx) < 105 && b.y > 300) how = 'Body save!';
         if (how) {
           o.gone = true; const pts = o.gold ? 3 : 1; me.score += pts; saves++; cheer = .7;
+          env.juice.ring(b.x, b.y, o.gold ? '#ffd23f' : '#3ddc97', b.r); env.juice.bump(o.gold ? .2 : .13, o.gold ? 6 : 4);
           env.juice.burst(b.x, b.y, o.gold ? '#ffd23f' : '#fff', 24); env.juice.word(b.x, b.y - 70, o.gold ? 'Golden save! +3' : saves % 5 === 0 ? pick(PRAISE) : how, o.gold ? '#ffd23f' : '#3ddc97'); env.sound(o.gold ? 'bonus' : 'catch');
           flying.push({ x: b.x, y: b.y, r: b.r, vx: (b.x - kx) * 1.4, vy: -520, life: 1.1, gold: o.gold, spin: o.spin });
         } else if (o.k >= 1) {
@@ -1496,7 +1520,7 @@ function letterPop(env) {
           b.touch = 0;
           if (b.ch === target) {
             b.gone = true; streak++; const pts = misses ? 1 : streak % 5 === 0 ? 4 : 2; me.score += pts; wait = 1.1;
-            env.juice.burst(b.x, b.y, b.c, 34); env.juice.word(b.x, b.y - b.r, pts > 2 ? `${streak} in a row! +4` : `Yes! +${pts}`, '#3ddc97', 62); env.sound('bonus'); env.say('Yes!', 0);
+            env.juice.burst(b.x, b.y, b.c, 34); env.juice.word(b.x, b.y - b.r, pts > 2 ? `${streak} in a row! +4` : `Yes! +${pts}`, '#3ddc97', 62); env.juice.ring(b.x, b.y, '#3ddc97', b.r); env.sound('bonus', streak - 1); env.say('Yes!', 0);
           } else {
             const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1; b.vx = dx / d * 330; b.vy = dy / d * 330; b.cool = 1.2; b.wob = 1; streak = 0; misses++; lock = misses > 1 ? 2.2 : 1;      // stop and look
             env.juice.word(b.x, b.y - b.r, `That’s ${b.ch}`, '#fff', 46); env.sound('boing');
@@ -1653,6 +1677,7 @@ const App = (() => {
   const juice = new Juice();
   let maxDensity = 1.5, slowFor = 0;
   const upright = matchMedia('(orientation:portrait) and (pointer:coarse)');
+  const handheld = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
   let scale = 1, last = performance.now(), frames = 0, fpsAt = 0, renderFps = 0, wake = null, bright = 128, brightAt = 0, said = '', saidAt = 0;
 
   function resize() {
@@ -1669,7 +1694,7 @@ const App = (() => {
   const PLAYVIEW = new Set(['count', 'play', 'pause', 'lost', 'results']);
   function show(name) {
     S.screen = name; S.since = 0; S.flow++; S.away = 0;
-    if (name !== 'play') juice.shake = 0;
+    if (name !== 'play') { juice.shake = 0; Nudge.hide(); }
     Body.calibrate(name === 'count');
     Tracker.focus(name);
     if (name !== 'play') Sound.mode('normal');
@@ -1742,7 +1767,7 @@ const App = (() => {
       else if (size < .065) { msg = 'Come a little closer'; hint = 'You look tiny from here!'; }
       else if (cx < .3) { msg = 'Move this way →'; hint = 'Get to the middle.'; }
       else if (cx > .7) { msg = '← Move this way'; hint = 'Get to the middle.'; }
-      else if (nose.y / m.vh < .13) { msg = 'Step back a bit more'; hint = 'Leave room above your head to reach and jump. Or tilt the phone up.'; }
+      else if (nose.y / m.vh < .13) { msg = 'Step back a bit more'; hint = 'Leave room above your head to reach and jump. Or tilt the camera up.'; }
       else ok = true;
     } else if (bright < 45) { msg = 'It’s too dark'; hint = 'Turn on a light.'; }
     S.stableT = ok ? Math.min(1, S.stableT + dt) : Math.max(0, S.stableT - dt * 2);
@@ -1803,7 +1828,7 @@ const App = (() => {
   const CHEERS = { bonus: 'cheer', catch: 'cheer', oops: 'oh' };
   const env = {
     juice, little: true, pace: 1, camera: true,
-    sound: n => { Sound.play(n); if (CHEERS[n]) { S.mood = CHEERS[n]; S.moodFor = .8; } },
+    sound: (n, step) => { Sound.play(n, step); if (CHEERS[n]) { S.mood = CHEERS[n]; S.moodFor = .8; } },
     say: (text, gap) => say(text, gap),
     music: m => Sound.mode(m),
     prompt: text => { say(text, 2); Sound.play('warn'); },
@@ -1822,7 +1847,7 @@ const App = (() => {
   };
   const paceKey = () => `pace.${S.game.id}.${cfg.level}`;
   function newRound() {
-    env.little = cfg.level === 'little'; env.camera = S.mode === 'camera'; env.pace = cfg.auto ? clamp(+Store.get(paceKey(), 1) || 1, .8, 1.3) : 1; S.moodFor = 0; juice.bits = []; juice.words = []; juice.shake = 0;
+    env.little = cfg.level === 'little'; env.camera = S.mode === 'camera'; env.pace = cfg.auto ? clamp(+Store.get(paceKey(), 1) || 1, .8, 1.3) : 1; S.moodFor = 0; juice.bits = []; juice.words = []; juice.rings = []; juice.shake = 0;
     S.run = S.game.make(env); S.left = cfg.length; S.lostT = 0; hud(); countdown();
   }
   function countdown() { S.countdown = 3.4; S.lastNum = 0; show('count'); $('#count').textContent = ''; }
@@ -1869,6 +1894,7 @@ const App = (() => {
         for (let rest = real; rest > .001; rest -= .034) { const step = Math.min(rest, .034); S.run.update(step); juice.update(step); }
         hud();
         S.lostT = camera && !visible ? S.lostT + real : 0;
+        if (camera && visible) Nudge.update(real, Input.body.zone, t); else Nudge.hide();
         if (S.lostT > 1.4) lose(); else if (S.left <= 0) finish();
       } else if (name === 'results') juice.update(dt);
       S.away = camera && !visible && ['find', 'menu', 'intro', 'pause', 'results', 'lost', 'break', 'stickers'].includes(S.screen) ? S.away + real : 0;
@@ -1876,8 +1902,8 @@ const App = (() => {
       if (name === 'lost' && S.screen === 'lost') { Tracker.preview($('#lostView')); S.backT = visible ? S.backT + real : 0; if (S.backT > .8) countdown(); }
     }
     if (PLAYVIEW.has(S.screen) && S.run) {
-      g.save(); if (juice.shake) g.translate(rand(-9, 9), rand(-9, 9));
-      S.run.draw(g); if (!S.game.body) mascot(g, t); juice.draw(g); g.restore();
+      g.save(); if (juice.shake) g.translate(rand(-juice.amp, juice.amp), rand(-juice.amp, juice.amp));
+      S.run.draw(g); if (!S.game.body) { if (S.screen === 'play') trails(g); mascot(g, t); } juice.draw(g); g.restore();
     }
     if ($('#mirror').style.display === 'block' && frames % 2 === 0) Tracker.preview($('#mirror'));
     $('#chip').style.display = camera && !grown && ['menu', 'intro', 'results', 'pause', 'stickers'].includes(S.screen) && t - Input.body.lastSeen > 1.5 ? 'block' : 'none';
@@ -1887,12 +1913,47 @@ const App = (() => {
       slowFor = S.screen === 'play' && renderFps < 45 ? slowFor + 1 : 0; if (slowFor >= 3 && maxDensity > 1) { maxDensity = 1; resize(); } $('#fps').style.display = cfg.meter ? 'block' : 'none'; if (cfg.meter) $('#fps').textContent = `v${VERSION} · screen ${renderFps} fps · tracking ${Tracker.stats.fps} fps · model ${Tracker.stats.ms.toFixed(0)} ms · delay ${Tracker.stats.lag.toFixed(0)} ms · ${Tracker.info()} · ${Tracker.video.videoWidth}×${Tracker.video.videoHeight} · wiggle ${(Input.body.motion || 0).toFixed(1)}`; }
     requestAnimationFrame(tick);
   }
+  /* a ribbon behind each moving hand, so children can see their own reach */
+  function trails(g) {
+    for (const p of env.raised()) {
+      const tr = p.trail, n = tr.length;
+      if (n < 3 || p.moved < 30) continue;
+      const left = [], right = [];
+      for (let i = 0; i < n; i++) {
+        const a = tr[Math.max(0, i - 1)], b = tr[Math.min(n - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, half = 3 + 25 * i / (n - 1);
+        const nx = -(b.y - a.y) / d * half, ny = (b.x - a.x) / d * half;
+        left.push([tr[i].x + nx, tr[i].y + ny]); right.push([tr[i].x - nx, tr[i].y - ny]);
+      }
+      const gr = g.createLinearGradient(tr[0].x, tr[0].y, tr[n - 1].x, tr[n - 1].y);
+      gr.addColorStop(0, p.color + '00'); gr.addColorStop(1, p.color + 'b0');
+      g.beginPath(); [...left, ...right.reverse()].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fillStyle = gr; g.fill();
+    }
+  }
   /* Wig watches from the corner and reacts */
   function mascot(g, t) {
     S.moodFor -= 1 / 60;
     const on = S.moodFor > 0, cheer = on && S.mood === 'cheer', x = W - 86, y = 648 - (cheer ? Math.abs(Math.sin(t * 13)) * 34 : 0);
     Art.wig(g, x, y, 46, { arms: cheer ? 1 : .15 + .1 * Math.sin(t * 2), mood: on && !cheer ? 'wow' : 'happy' });
   }
+  /* "step back" while playing: shown only after the problem lasts, so a jump or a long reach doesn't trigger it */
+  const NUDGE = { back: ['Take a step back', '⬇'], left: ['Come this way', '⬅'], right: ['Come this way', '➡'] };
+  const Nudge = (() => {
+    let bad = 0, good = 0, kind = '', spoke = -99;
+    const hide = () => { bad = good = 0; kind = ''; $('#nudge').className = ''; };
+    return {
+      hide,
+      update(dt, zone, t) {
+        if (zone) { bad += dt; good = 0; } else { good += dt; if (good > .4) return hide(); }
+        if (!zone || bad < .9) return;
+        if (zone !== kind) {
+          kind = zone; const [text, arrow] = NUDGE[zone];
+          $('#nudge').className = 'on ' + zone; $('#nudge b').textContent = text; $('#nudge i').textContent = arrow;
+        }
+        // never talk over a game instruction
+        if (t - spoke > 10 && !window.speechSynthesis?.speaking) { spoke = t; Sound.say(NUDGE[kind][0]); }
+      }
+    };
+  })();
   function lose() { S.backT = 0; show('lost'); say('Where did you go?'); }
   function reopen() { S.reopening = true; Tracker.openCamera().catch(fail).finally(() => setTimeout(() => S.reopening = false, 1500)); }
 
@@ -1941,7 +2002,7 @@ const App = (() => {
         for (const h of Input.pointers.values()) {
           let c = cursors.get(h.key);
           if (!c) { c = document.createElement('div'); c.className = 'cur'; c.style.setProperty('--c', h.color); $('#cursors').append(c); cursors.set(h.key, c); }
-          const on = camera && h.on && !grown && !['find', 'loading', 'error', 'start', 'lost'].includes(S.screen) && !(S.screen === 'play' && S.game.body && !(h.x > W - 330 && h.y < 220));
+          const on = camera && h.on && !off && !['find', 'loading', 'error', 'start', 'lost'].includes(S.screen) && !(S.screen === 'play' && S.game.body && !(h.x > W - 330 && h.y < 220));
           c.style.display = on ? 'block' : 'none';
           if (on) { c.style.transform = `translate(${h.x}px,${h.y}px)`; c.classList.toggle('rest', selecting && !h.reach); c.style.setProperty('--p', h === owner ? p : 0); }
         }
@@ -2001,7 +2062,7 @@ const App = (() => {
     row('Voice', voice);
     const sel = document.createElement('select');
     const add = (v, text) => { const o = document.createElement('option'); o.value = v; o.textContent = text; sel.append(o); };
-    add('environment', 'Back camera'); add('user', 'Front camera'); sel.value = cfg.facing;
+    if (handheld) { add('environment', 'Back camera'); add('user', 'Front camera'); sel.value = cfg.facing; } else { add('environment', 'Default camera'); sel.value = 'environment'; }
     navigator.mediaDevices?.enumerateDevices().then(list => { list.filter(d => d.kind === 'videoinput' && d.deviceId && d.label).forEach(d => add('id:' + d.deviceId, d.label)); if (cfg.deviceId) sel.value = 'id:' + cfg.deviceId; }).catch(() => {});
     sel.onchange = () => { if (sel.value.startsWith('id:')) cfg.deviceId = sel.value.slice(3); else { cfg.deviceId = ''; cfg.facing = sel.value; } saveCfg(); camLabel(); };
     row('Camera', sel);
@@ -2064,6 +2125,7 @@ const App = (() => {
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
     upright.addEventListener?.('change', e => { if (e.matches) pause(); });
     addEventListener('pointerdown', Sound.resume, true);
+    $('#camSide').hidden = !handheld;      // a computer has no front or back camera: pick a webcam in Grown-ups
     camLabel(); resize(); show('start'); requestAnimationFrame(tick);
   }
   return { init, go, fail, state: S };

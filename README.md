@@ -1,6 +1,6 @@
 # Wiggle Room
 
-Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.1.1.
+Camera-powered movement games for kids. A phone does the body tracking and drives the TV. Working title, v1.2.0.
 
 ![How it works](docs/how-it-works.svg)
 
@@ -35,17 +35,23 @@ Upload everything to a GitHub Pages repo, then open `https://<user>.github.io/<r
 
 1. Open the app on the phone. iPhone: Share, then Add to Home Screen. Android Chrome: menu, then Install app.
 2. Press Play once on Wi-Fi so the tracking engine downloads.
-3. Connect a USB-C hub with HDMI and power pass-through. Use screen mirroring. Set the TV to Game Mode.
+3. Connect a USB-C hub with HDMI and power pass-through. Use screen mirroring. Set the TV to Game Mode. A wire has much less delay than wireless casting (AirPlay, Chromecast).
 4. Phone sideways just above or below the TV, back camera toward the players.
 5. Before handing over: turn on Do Not Disturb (notifications show on the TV), unlock rotation, keep the phone charging, and use Guided Access (iPhone) or App pinning (Android).
 
 Video output works on most Galaxy S flagships and on iPhones with USB-C (Lightning iPhones need Apple's Digital AV Adapter). Most Galaxy A models have no wired video output.
 
+## Laptop or PC (not yet tried on real hardware)
+
+Connect to the TV by HDMI, centre a wide-angle USB webcam just above or below the screen, and open the app in an up-to-date Chrome or Edge with hardware acceleration on. Pick the webcam in Grown-ups. Built-in laptop webcams often see a narrower area, so players have to stand farther back.
+
 ## How to play
 
 - Reach out and hold a hand over a button to select it. Hands resting on the tummy or at the sides do nothing.
 - Games are built so that standing still, holding one pose or leaving arms out does not score. In Super Goalie the hand has to move to the ball. Wild flailing can still earn a few points in Balloon Keep-Up.
-- The big arrows turn the menu pages.
+- The big arrows turn the menu pages, as does a finger swipe.
+- During a game, a yellow border and "Take a step back" or "Come this way" appear if a player stays too close or near the edge of the picture.
+- Hand games draw a ribbon behind each moving hand.
 - Grown-ups menu: press and hold with a finger for 2 seconds (home screen or game menu).
 - Grown-ups menu also sets: Letter Pop letters or numbers, self-adjusting difficulty, and the spoken voice. Voices come from the phone; iPhone can download better "Enhanced" voices in its accessibility settings.
 - "See the games" browses and tries the games by touch, with no camera or setup. Swipe or use the arrows to turn pages.
