@@ -1,7 +1,7 @@
 /* Wiggle Room service worker. Bump SHELL on every release. */
 // more than one copy of this app can live on the same web address, so the cache name carries the folder
 const HOME = new URL('./', self.location).pathname;
-const SHELL = 'wiggle-shell-1.4.0 ' + HOME;
+const SHELL = 'wiggle-shell-1.5.0 ' + HOME;
 const ENGINE = 'wiggle-engine-0.10.32';            // tracking library + model, kept across app updates
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const isEngine = u => u.href.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/') ||

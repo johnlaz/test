@@ -20,7 +20,7 @@
 :root{--ink:#24124f;--grape:#4b2fa8;--sun:#ffd23f;--coral:#ff5d73;--mint:#3ddc97;--sky:#4cc9f0;--paper:#fff}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#12082b;touch-action:none;font-family:Fredoka,ui-rounded,system-ui,sans-serif;color:#fff}
-#stage{position:fixed;left:50%;top:50%;width:1280px;height:720px;overflow:hidden;transform-origin:center;background:radial-gradient(120% 100% at 50% 0%,#6a46d6 0%,#3a2090 45%,#1d0e45 100%)}
+#stage{position:fixed;left:50%;top:50%;width:1280px;height:720px;overflow:hidden;overflow:clip;transform-origin:center;background:radial-gradient(120% 100% at 50% 0%,#6a46d6 0%,#3a2090 45%,#1d0e45 100%)}
 #bg,#fx,#cursors{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #cursors{z-index:6}
 #fx{display:none}
@@ -342,7 +342,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 <script>
 "use strict";
 /* ───────── basics ───────── */
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const H = 720, TAU = Math.PI * 2;
 let W = 1280;                 // widens to match wide phone screens (see resize)
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32'; // pinned: do not bump without checking for telemetry
@@ -370,7 +370,7 @@ const saveCfg = () => Store.set('cfg', cfg);
 
 /* ───────── sound ───────── */
 const Sound = (() => {
-  let ac, master, musicGain, timer, step = 0, nextAt = 0, noiseBuf;
+  let ac, master, musicGain, jamGain, timer, step = 0, nextAt = 0, noiseBuf;
   function unlock() {
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -408,6 +408,13 @@ const Sound = (() => {
   const fx = {
     tick: () => tone(620, .07, { vol: .15 }),
     select: () => { tone(520, .12, { type: 'triangle' }); tone(780, .18, { at: .08, type: 'triangle' }); },
+    drum: kind => {
+      if (kind === 0) { tone(170, .28, { to: 92, vol: .8 }); noise(.04, 1200, .2); }
+      else if (kind === 1) { tone(300, .2, { to: 180, vol: .65 }); noise(.04, 2200, .2); }
+      else if (kind === 2) { noise(.55, 7200, .4); noise(.3, 4300, .22); }
+      else if (kind === 3) { tone(125, .34, { to: 70, vol: .8 }); noise(.12, 600, .25); }
+      else [98, 147, 233].forEach((f, i) => tone(f, 1.3 - i * .25, { vol: .35 - i * .08, type: i ? 'triangle' : 'sine' }));
+    },
     scrub: soft => noise(.13, soft ? rand(2300, 3600) : rand(700, 1300), .12),
     pop: () => { tone(rand(380, 520), .13, { to: 1200, vol: .4 }); noise(.07, 2500, .2); },
     splash: () => { noise(.28, rand(700, 1300), .4); tone(rand(260, 340), .15, { to: 110, vol: .25 }); },
@@ -484,8 +491,21 @@ const Sound = (() => {
     // quieten the tune while talking (timed, because some Android voices never report that they have finished)
     if (ac && mode === 'normal') { const g = musicGain.gain; g.setTargetAtTime(.045, ac.currentTime, .06); clearTimeout(duck); duck = setTimeout(() => mode === 'normal' && g.setTargetAtTime(.12, ac.currentTime, .3), 500 + text.length * 68); }
   }
+  /* one half-beat of Drum Jam's own tune. level 0 = drums, 1 adds bass, 2 chords, 3 melody */
+  function jam(n, at, level) {
+    if (!ac || !cfg.music && !cfg.sfx || document.hidden) return;
+    if (!jamGain) { jamGain = ac.createGain(); jamGain.gain.value = .13; jamGain.connect(master); }
+    const i = n % 16, root = ROOTS[(n >> 3) % 4], out = jamGain, parts = cfg.music ? level : 0;
+    if (i % 4 === 0) tone(140, .15, { at, to: 50, vol: 1.2, out });
+    if (i % 4 === 2) noise(.09, 1800, .6, { at, out });
+    noise(.03, 7000, i % 2 ? .22 : .36, { at, out });
+    if (parts > 0 && i % 2 === 0) tone(hz(98, root + (i % 4 ? 7 : 0)), .22, { at, type: 'square', vol: .3, out });
+    if (parts > 1 && i % 8 === 0) for (const k of [0, 4, 7]) tone(hz(262, root + k), .9, { at, type: 'triangle', vol: .2, out });
+    const note = PHRASES[(n >> 4) % 2][i];
+    if (parts > 2 && note !== null) tone(hz(523, note), .17, { at, type: 'triangle', vol: .34, out });
+  }
   const resume = () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); };
-  return { unlock, resume, say, voices, mode: setMode, play: (n, step) => { if (cfg.sfx && fx[n]) fx[n](step); }, hush: () => window.speechSynthesis && speechSynthesis.cancel() };
+  return { unlock, resume, say, voices, jam, mode: setMode, play: (n, step) => { if (cfg.sfx && fx[n]) fx[n](step); }, hush: () => window.speechSynthesis && speechSynthesis.cancel() };
 })();
 
 /* ───────── smoothing (One Euro filter) ───────── */
@@ -1299,6 +1319,16 @@ const Scenery = (() => {
   const leaves = (g, x, y, dir, size, colors) => { for (let i = 0; i < 22; i++) { const a = .1 + (i % 11) * .15, d = size * (.2 + (i * 7 % 10) / 11); oval(g, x + dir * Math.cos(a) * d, y + Math.sin(a) * d * .75, size * .2, size * .085, colors[i % colors.length], dir * (a + .35 * (i % 3 - 1))); } };
   const frond = (g, x, y, len, angle, color) => { g.save(); g.translate(x, y); g.rotate(angle); g.fillStyle = color; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * .45, -len * .34, len, -len * .02); g.quadraticCurveTo(len * .5, len * .12, 0, 0); g.fill(); g.restore(); };
   const PAINT = {
+    drum(g) {
+      sky(g, ['#2a0f55', '#43186e', '#1c0a40']); glow(g, W * .5, 300, 560, 'rgba(255,150,220,.2)');
+      for (let i = 0; i < 24; i++) dot(g, W * (i + .5) / 24, 34 + Math.sin(i / 23 * Math.PI) * 26, 8, COLORS[i % 4]);
+      for (const d of [1, -1]) {
+        const e = d > 0 ? -10 : W + 10;
+        for (let i = 0; i < 3; i++) { g.fillStyle = ['#8c1f58', '#a82a68', '#74184a'][i]; g.beginPath(); g.moveTo(e, 0); g.lineTo(e + d * (112 - i * 34), 0); g.quadraticCurveTo(e + d * (30 - i * 8), 300, e + d * (88 - i * 28), H); g.lineTo(e, H); g.fill(); }
+      }
+      box(g, -10, 604, W + 20, 130, 0, '#3a1c63'); box(g, -10, 604, W + 20, 10, 0, '#7b45b8');
+      for (let i = 0; i < 14; i++) { g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 4; g.beginPath(); g.moveTo(W * i / 13, 614); g.lineTo(W / 2 + (W * i / 13 - W / 2) * 1.45, H); g.stroke(); }
+    },
     fruit(g) {
       sky(g, ['#3aa0bd', '#1f6f8b', '#103b5c']); glow(g, W * .5, 250, 520, 'rgba(255,236,170,.28)');
       for (let i = 0; i < 12; i++) tree(g, i * W / 11 + (i % 2) * 30, 512 + (i * 37) % 46, 58 + (i * 23) % 34, '#1a5c6a');
@@ -2308,6 +2338,212 @@ GAMES.splice(2, 0, { id: 'scrub', name: 'Scrub & Find', blurb: 'Wipe and discove
     Art.circle(g, sweep + 60, 460, 120, '#ffd23f'); g.lineWidth = 14; g.strokeStyle = '#24124f'; g.beginPath(); g.arc(sweep + 60, 460, 120, 0, TAU); g.stroke(); Art.face(g, sweep + 60, 465, 88);
   } });
 
+/* ───────── Game 11: Drum Jam ───────── */
+/* Balls fly out to the drums in time with the tune. A ball lands on a beat and then waits a moment, so camera and
+   TV delay never make a child "too late" by a hair; hitting close to the beat is worth more. Catching them in a row
+   brings in the band. Any drum can be played at any time, but only a ball scores. */
+const Kit = {
+  LOOK: { low: '#ff5d73', high: '#ff9f1c', cymbal: '#ffd23f', tom: '#4cc9f0', gong: '#3ddc97' },
+  /* one drum, drawn to fit a circle of radius r. hit (0..1) squashes and shakes it */
+  draw(g, kind, x, y, r, hit = 0, t = 0) {
+    const color = this.LOOK[kind], ink = '#24124f', move = calm() ? 0 : hit;      // squash and shake stay off for reduced motion
+    g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = r * .065;
+    if (kind === 'cymbal') {
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, r * 1.05); g.moveTo(0, r * .7); g.lineTo(-r * .45, r * 1.05); g.moveTo(0, r * .7); g.lineTo(r * .45, r * 1.05); g.stroke();
+      g.rotate(Math.sin(t * 38) * move * .22);
+      g.beginPath(); g.ellipse(0, 0, r, r * .46, 0, 0, TAU); g.fillStyle = color; g.fill(); g.stroke();
+      g.lineWidth = r * .03; g.strokeStyle = '#d99a00'; for (const k of [.74, .5]) { g.beginPath(); g.ellipse(0, 0, r * k, r * .46 * k, 0, 0, TAU); g.stroke(); }
+      Art.face(g, 0, -r * .02, r * .56, hit > .5 ? 'wow' : 'happy');
+    } else if (kind === 'gong') {
+      g.lineWidth = r * .13; g.beginPath(); g.moveTo(-r * 1.02, r * .95); g.lineTo(-r * 1.02, -r * .86); g.quadraticCurveTo(0, -r * 1.3, r * 1.02, -r * .86); g.lineTo(r * 1.02, r * .95); g.stroke(); g.strokeStyle = '#b5522f'; g.lineWidth = r * .07; g.stroke();
+      g.strokeStyle = ink; g.lineWidth = r * .04; g.beginPath(); g.moveTo(-r * .4, -r * 1.06); g.lineTo(-r * .3, -r * .6); g.moveTo(r * .4, -r * 1.06); g.lineTo(r * .3, -r * .6); g.stroke();
+      g.rotate(Math.sin(t * 24) * move * .12); g.lineWidth = r * .065;
+      Art.circle(g, 0, 0, r * .78, color); g.beginPath(); g.arc(0, 0, r * .78, 0, TAU); g.stroke(); g.lineWidth = r * .04; g.strokeStyle = '#1f9a66'; g.beginPath(); g.arc(0, 0, r * .56, 0, TAU); g.stroke();
+      Art.face(g, 0, 0, r * .6, hit > .5 ? 'wow' : 'happy');
+    } else {
+      const w = r * (kind === 'tom' ? 1.02 : .9), top = -r * .42 + move * r * .1, base = r * .78;
+      g.scale(1 + move * .07, 1 - move * .05);
+      g.beginPath(); g.moveTo(-w, top); g.quadraticCurveTo(-w * (kind === 'tom' ? 1 : 1.08), r * .2, -w * .74, base); g.quadraticCurveTo(0, base + r * .3, w * .74, base); g.quadraticCurveTo(w * (kind === 'tom' ? 1 : 1.08), r * .2, w, top); g.closePath(); g.fillStyle = color; g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = r * .045; g.beginPath();
+      for (let i = -3; i < 3; i++) { g.moveTo(i * w / 3.2, top + r * .22); g.lineTo((i + .5) * w / 3.4, base - r * .06); g.lineTo((i + 1) * w / 3.2, top + r * .22); } g.stroke();
+      g.strokeStyle = ink; g.lineWidth = r * .065; g.beginPath(); g.ellipse(0, top, w, r * .3, 0, 0, TAU); g.fillStyle = '#fff1d0'; g.fill(); g.stroke();
+      g.beginPath(); g.roundRect(-r * .4, r * .12, r * .8, r * .56, r * .26); g.fillStyle = color; g.fill();
+      Art.face(g, 0, r * .4, r * .56, hit > .5 ? 'wow' : 'happy');
+    }
+    g.restore();
+  },
+  ball(g, x, y, r, color, t) { Art.circle(g, x, y, r * 1.28, 'rgba(255,255,255,.35)'); Art.circle(g, x, y, r, '#fff'); Art.circle(g, x, y, r * .82, color); Art.face(g, x, y, r * .8, 'happy'); Art.star(g, x + r * .72, y - r * .72, r * .3, '#fff', t * 3); },
+  stick(g, x, y, tilt, color) {
+    g.save(); g.translate(x, y); g.rotate(tilt); g.lineCap = 'round';
+    g.strokeStyle = '#24124f'; g.lineWidth = 30; g.beginPath(); g.moveTo(0, 22); g.lineTo(0, 104); g.stroke(); g.strokeStyle = '#f2c98a'; g.lineWidth = 18; g.stroke();
+    Art.circle(g, 0, 0, 42, '#24124f'); Art.circle(g, 0, 0, 34, color); Art.circle(g, -11, -12, 9, 'rgba(255,255,255,.65)');
+    g.restore();
+  }
+};
+
+function drumJam(env) {
+  const little = env.little;
+  const beat = 60 / ((little ? 92 : 106) * Math.sqrt(env.pace)), travel = little ? 1.7 : 1.35, wait = (little ? 1.25 : .75) / env.pace;
+  const calmDown = little ? 2.4 : 1.8, tooWild = little ? 4 : 3;      // empty hits fade at this rate; this many piled up is flailing
+  const R = little ? 112 : 98;
+  /* drums sit in an arc around the player: cymbals high, drums at chest height. Hanging arms stay below them,
+     and the high side drums sit low and inward enough that a hand waiting just above one is not resting on Pause */
+  const spots = () => [
+    { kind: 'cymbal', x: W * .165, y: 320 }, { kind: 'low', x: W * .295, y: 486 },
+    ...(little ? [] : [{ kind: 'gong', x: W * .5, y: 262 }]),
+    { kind: 'high', x: W * .705, y: 486 }, { kind: little ? 'tom' : 'cymbal', x: W * .835, y: 320 }
+  ].map(d => ({ ...d, hit: 0, ball: null }));
+  const drums = spots(), hands = new Map();
+  const PART = ['Drums', 'Bass joins in!', 'Here come the chords!', 'The whole band!'];
+  let t = 0, step = 0, nextStep = .1, nextBall = Math.ceil((travel + 1.2) / beat), last = -1, streak = 0, level = 0, flash = 0, wide = W, told = false, idle = 0, lucky = -9, hinted = -9;
+  const wild = {};      // per player, so one child's drumming cannot cover for another's
+  const me = { score: 0 };
+
+  function spawn(i, at) { drums[i].ball = { at, from: { x: W / 2 + (i < drums.length / 2 ? -26 : 26), y: 330 } }; }
+  function chart() {
+    while (nextBall * beat - t <= travel) {
+      const at = nextBall * beat, bar = nextBall % 8;
+      // little ones: a ball every other beat. Big kids: a busier pattern with a pair now and then
+      if (little ? bar % 2 === 0 : [0, 2, 3, 4, 6].includes(bar)) {
+        const free = drums.map((d, i) => i).filter(i => !drums[i].ball && i !== last);
+        if (free.length) {
+          last = pick(free); spawn(last, at);
+          if (!little && bar === 6 && at > 12) { const other = free.filter(i => i !== last && Math.abs(drums[i].x - drums[last].x) > W * .3); if (other.length) spawn(pick(other), at); }
+        }
+      }
+      nextBall++;
+    }
+  }
+  /* the tune is queued a moment ahead so it stays in time even if a frame is late */
+  function band() {
+    while (nextStep < t - .1) { step++; nextStep += beat / 2; }      // after a long stall, skip rather than burst
+    while (nextStep - t < .16) { env.jam(step, Math.max(0, nextStep - t), level); step++; nextStep += beat / 2; }
+  }
+  function strike(d, p) {
+    d.hit = 1;
+    const kind = ['low', 'high', 'cymbal', 'tom', 'gong'].indexOf(d.kind), b = d.ball;
+    const early = little ? .32 : .26, ready = b && t >= b.at - early;
+    env.sound('drum', kind);
+    env.juice.ring(d.x, d.y, ready ? '#fff' : Kit.LOOK[d.kind], R * (ready ? .75 : .5));
+    const who = p.key[0], mess = wild[who] || 0;
+    if (!ready) { wild[who] = Math.min(tooWild + 2, mess + 1); return; }       // drumming between balls is fine; hammering everything at once is not
+    // while flailing, only the odd ball counts, so waiting for it is clearly the better game
+    const messy = mess >= tooWild;
+    if (messy && t - lucky < 3.5) { if (t - hinted > 4) { hinted = t; env.juice.word(W / 2, 530, 'Wait for the ball!', '#fff', 50); env.say('Wait for the ball!', 6); } return; }
+    if (messy) lucky = t;
+    const off = t - b.at, onBeat = !messy && off <= (little ? .5 : .38), points = onBeat ? 2 : 1;
+    d.ball = null; me.score += points; idle = 0; if (!messy) streak++;
+    env.sound('boing', clamp(streak - 1, 0, 9));
+    env.juice.word(d.x, Math.max(d.y - R - 14, 250), onBeat ? 'Boom! +2' : '+1', onBeat ? '#ffd23f' : '#fff', onBeat ? 66 : 52);
+    env.juice.burst(d.x, d.y, Kit.LOOK[d.kind], onBeat ? 26 : 14, 520);
+    const up = Math.min(3, streak / (little ? 3 : 4) | 0);
+    if (up > level) { level = up; flash = 1.8; env.sound('bonus', level); if (level === 3 && !told && env.musicOn()) { told = true; env.say('The whole band is playing!', 0); } }
+  }
+  /* a strike is a hand arriving on a drum with some speed, or lifting and coming down again on the same drum */
+  function play() {
+    for (const p of env.raised()) {
+      let h = hands.get(p.key);
+      if (!h || env.camera && t - h.seen > .3) hands.set(p.key, h = { trail: [], armed: true, top: p.y, low: p.y, on: -1, taps: 0, at: -9 });
+      h.seen = t;
+      if (!env.camera) {            // touch: every tap on a drum counts
+        if (p.taps && p.taps !== h.taps) { h.taps = p.taps; const d = drums.find(q => Math.hypot(p.x - q.x, p.y - q.y) < R * 1.15); if (d) strike(d, p); }
+        continue;
+      }
+      const was = h.trail[h.trail.length - 1];
+      if (was && was.x === p.x && was.y === p.y) continue;
+      if (was && Math.hypot(p.x - was.x, p.y - was.y) > 650) h.trail.length = 0;
+      h.trail.push({ x: p.x, y: p.y, t });
+      while (h.trail.length > 2 && t - h.trail[0].t > .11) h.trail.shift();
+      if (h.trail.length < 2) continue;
+      const a = h.trail[0], prev = h.trail[h.trail.length - 2], span = Math.max(.03, t - a.t), speed = Math.hypot(p.x - a.x, p.y - a.y) / span, down = (p.y - a.y) / span;
+      h.low = Math.max(h.low, p.y); h.top = Math.min(h.top, p.y);
+      const inside = (d, q) => Math.hypot(q.x - d.x, q.y - d.y) < R;
+      if (!h.armed && (h.low - p.y > 60 || h.on < 0 || Math.hypot(p.x - drums[h.on].x, p.y - drums[h.on].y) > R * 1.3)) { h.armed = true; h.top = p.y; }
+      if (!h.armed || t - h.at < .12) continue;
+      for (const [i, d] of drums.entries()) {
+        // closest point of this frame's movement to the drum, so a fast swing cannot jump over it
+        const vx = p.x - prev.x, vy = p.y - prev.y, k = clamp(((d.x - prev.x) * vx + (d.y - prev.y) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+        const arrived = !inside(d, prev) && Math.hypot(prev.x + vx * k - d.x, prev.y + vy * k - d.y) < R && speed > 280;
+        const again = inside(d, p) && p.y - h.top > 48 && down > 330;
+        if (arrived || again) { h.armed = false; h.on = i; h.at = t; h.low = p.y; strike(d, p); break; }
+      }
+    }
+  }
+  return Object.assign(me, {
+    resume() {
+      hands.clear();
+      for (const d of drums) if (d.ball) d.ball.at = Math.max(d.ball.at, t + .6);      // a ball that was waiting gets thrown again
+    },
+    peek: () => ({ t, drums, level, streak }),      // used by the automated tests
+    update(dt) {
+      if (wide !== W) { spots().forEach((s, i) => { drums[i].x = s.x; }); wide = W; }
+      t += dt; flash -= dt; idle += dt; 
+      for (const k in wild) wild[k] = Math.max(0, wild[k] - dt * calmDown);
+      env.music('hush');                     // this game brings its own tune
+      chart(); play();
+      for (const d of drums) {
+        d.hit = Math.max(0, d.hit - dt * 4.5);
+        if (d.ball && t > d.ball.at + wait) {
+          d.ball = null; env.juice.burst(d.x, d.y - R * .4, '#cbbcf2', 8, 220);
+          streak = 0; level = Math.max(0, level - 1);                  // the band thins out gently instead of stopping
+        }
+      }
+      if (idle > 9) { idle = 0; env.say('Hit the drum when the ball lands!', 0); }
+    },
+    draw(g) {
+      if (t > 0 && !env.over()) band();      // here, not in update(): update runs in slices whose clock lags on slow devices
+      Scenery.paint('drum', g);
+      const pulse = calm() ? 0 : Math.max(0, 1 - (t % beat) / beat * 2.2);
+      // spotlights brighten as the band grows
+      for (let i = 0; i < level + 1; i++) {
+        const x = W * (.5 + (i % 2 ? 1 : -1) * (.1 + (i >> 1) * .24)), a = Math.sin(t * .8 + i * 2) * 60;
+        g.globalAlpha = .1 + pulse * .05; g.fillStyle = COLORS[i]; g.beginPath(); g.moveTo(x, -20); g.lineTo(x + a - 150, 720); g.lineTo(x + a + 150, 720); g.fill();
+      }
+      g.globalAlpha = 1; env.buddies(g);
+      // the band, down at the front: each new part brings a player on stage
+      Art.wig(g, W / 2, 628 - pulse * 14, 62, { arms: pulse, squash: 1 + pulse * .05 });
+      [-1, 1, -2].slice(0, level).forEach((k, i) => Art.critter(g, [0, 2, 3][i], W / 2 + k * 118, 646 - (Math.sin(t * Math.PI / beat + i * 1.5) ** 2) * 26, 40));
+      for (const d of drums) {
+        const b = d.ball, landed = b && t >= b.at;
+        if (b) {          // a ring closing on the drum shows when the ball will arrive
+          const k = clamp(1 - (b.at - t) / travel, 0, 1);
+          g.strokeStyle = landed ? '#fff' : Kit.LOOK[d.kind]; g.lineWidth = landed ? 14 : 9; g.globalAlpha = landed ? .95 : .35 + k * .6;
+          g.beginPath(); g.arc(d.x, d.y, R * (landed ? 1.08 + pulse * .1 : 1.1 + (1 - k) * .65), 0, TAU); g.stroke(); g.globalAlpha = 1;
+        }
+        Kit.draw(g, d.kind, d.x, d.y, R, d.hit, t);
+      }
+      for (const d of drums) {
+        const b = d.ball; if (!b) continue;
+        const k = clamp(1 - (b.at - t) / travel, 0, 1), color = Kit.LOOK[d.kind], endY = d.y - R * .72;
+        if (t < b.at) { const x = lerp(b.from.x, d.x, k), y = lerp(b.from.y, endY, k) - Math.sin(k * Math.PI) * 130; Kit.ball(g, x, y, 22 + k * 24, color, t); }
+        else {
+          const left = 1 - (t - b.at) / wait, hop = calm() ? 0 : Math.abs(Math.sin((t - b.at) * 9)) * 22 * left;
+          Kit.ball(g, d.x, endY - hop, 48, color, t);
+          g.strokeStyle = '#ffd23f'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.arc(d.x, endY - hop, 66, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke();
+        }
+      }
+      if (!env.over()) {        // text sits in the clear strip above the front drums; nothing during the countdown or after time
+        if (streak > 1) banner(g, `${streak} in a row!`, W / 2, 488, 40, '#ffd23f');
+        if (flash > 0) { g.globalAlpha = Math.min(1, flash * 2); banner(g, env.musicOn() ? PART[level] : 'Great drumming!', W / 2, 378, 50, '#7bf0b8'); g.globalAlpha = 1; }
+        else if (t > 0 && t < travel + 3.5) banner(g, env.camera ? 'Hit it when the ball lands!' : 'Tap it when the ball lands!', W / 2, 378, 44, '#fff');
+      }
+      for (const p of env.raised()) Kit.stick(g, p.x, p.y, clamp((p.vx || 0) / 1800, -.7, .7) + (p.x < W / 2 ? -.45 : .45), p.color);
+    }
+  });
+}
+
+GAMES.splice(3, 0, { id: 'drum', name: 'Drum Jam', blurb: 'Hit it on the beat', make: drumJam, goals: [32, 80], tool: true, ownStage: true,
+  how: 'Hit the drum when the ball lands on it!', howBig: 'Hit each drum on the beat. Keep going to bring in the whole band!',
+  art(g, w, h, t) {
+    Art.sky(g, '#4a1670', '#180a3c');
+    for (let i = 0; i < 3; i++) { g.globalAlpha = .17; g.fillStyle = COLORS[i]; g.beginPath(); g.moveTo(200 + i * 400, -20); g.lineTo(i * 400, 940); g.lineTo(320 + i * 400, 940); g.fill(); }
+    g.globalAlpha = 1;
+    const k = Math.abs(Math.sin(t * 3));
+    Kit.draw(g, 'cymbal', 900, 300, 150, 0, t);
+    Kit.draw(g, 'low', 330, 590, 230, Math.max(0, .7 - k) , t); Kit.draw(g, 'tom', 840, 660, 190, 0, t);
+    Kit.ball(g, 330, 240 + k * 190, 92, '#ff5d73', t);
+  } });
+
 /* ───────── "do this" demos shown before each game (1200 × 600) ───────── */
 const Demo = (() => {
   const U = 140, RAD = Math.PI / 180, GOLD = ['#ffd23f', '#ffd23f'];
@@ -2326,6 +2562,14 @@ const Demo = (() => {
       bg(g, '#1f6f8b', '#103b5c'); const k = (t % 1.7) / 1.7, sweep = ease((k - .15) / .5), arm = mix([-55, -60], [55, 65], sweep), at = hand(520, 290, 1, [0, 5]);
       kid(g, 520, 290, DOWN, arm);
       if (sweep < .5) Art.fruit(g, 'melon', at.x + 70, at.y, 78, t); else { ring(g, at.x + 70, at.y, (k - .4) / .4); for (const s of [-1, 1]) { g.save(); g.translate(at.x + 70 + (k - .4) * 180 * s, at.y + (k - .4) * s * 260); g.rotate(s * (k - .4) * 5); g.beginPath(); g.arc(0, 0, 70, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : TAU); g.fillStyle = '#ff5d73'; g.fill(); g.restore(); } }
+    },
+    drum(g, t) {
+      bg(g, '#4a1670', '#180a3c'); const beat = 1.5, n = t / beat | 0, k = (t % beat) / beat, side = n % 2 ? 1 : -1;
+      const swing = s => s === side && k > .55 ? ease((k - .55) / .18) - ease((k - .8) / .18) : 0;
+      kid(g, 600, 300, mix([18, 62], [-22, -4], swing(-1)), mix([18, 62], [-22, -4], swing(1)));
+      for (const s of [-1, 1]) { const x = 600 + s * 285, hit = s === side && k > .7 ? clamp(1 - (k - .7) / .25, 0, 1) : 0; Kit.draw(g, s < 0 ? 'low' : 'high', x, 440, 118, hit, t); if (hit) ring(g, x, 400, (k - .7) / .3); }
+      if (k < .7) { const m = ease(k / .62), x = 600 + side * 285 * m; Kit.ball(g, x, lerp(110, 345, m) - Math.sin(m * Math.PI) * 60, 46, side < 0 ? '#ff5d73' : '#ff9f1c', t); }
+      banner(g, k > .7 ? 'Boom!' : 'Wait for it', 600, 66, 66, k > .7 ? '#ffd23f' : '#fff');
     },
     bubble(g, t) {
       bg(g, '#2a4cc0', '#162a72'); const k = (t % 2) / 2, reach = ease(k / .45), arm = mix(DOWN, [48, 55], reach), at = hand(500, 300, 1, [48, 55]);
@@ -2622,9 +2866,12 @@ const App = (() => {
     sound: (n, step) => { Sound.play(n, step); const mood = CHEERS[n]; if (mood && !(mood === 'hop' && S.moodFor > 0 && S.mood !== 'hop')) { S.mood = mood; S.moodFor = mood === 'hop' ? .3 : .8; } },
     say: (text, gap) => say(text, gap),
     music: m => Sound.mode(m),
+    jam: (n, at, level) => Sound.jam(n, at, level),
     prompt: text => { say(text, 2); Sound.play('warn'); },
     // games only count raised hands that are actually moving (touch mode is always deliberate)
     hands: () => env.raised().filter(p => S.mode === 'touch' || p.moved > 22),
+    musicOn: () => cfg.music,
+    over: () => S.ending > 0 || S.screen === 'results' || S.screen === 'mixdone',
     // raised hands, moving or not
     raised: () => S.screen !== 'play' ? [] : Input.active().filter(p => S.mode === 'touch' || p.ready && !(S.game.body && p.key[0] === '1')),
     body: () => Input.body,
@@ -2789,7 +3036,7 @@ const App = (() => {
       if (frozen) juice.words = [];
       S.painted = frozen ? S.screen : '';
       g.save(); if (juice.shake) g.translate(rand(-juice.amp, juice.amp), rand(-juice.amp, juice.amp));
-      S.run.draw(g); if (!S.game.body) { if (S.screen === 'play' && !S.game.tool) trails(g); mascot(g, t, real); } juice.draw(g); g.restore();
+      S.run.draw(g); if (!S.game.body && !S.game.ownStage) { if (S.screen === 'play' && !S.game.tool) trails(g); mascot(g, t, real); } juice.draw(g); g.restore();
     }
     if ($('#mirror').style.display === 'block' && frames % 2 === 0) Tracker.preview($('#mirror'));
     $('#chip').style.display = camera && !grown && ['menu', 'intro', 'next', 'results', 'mixdone', 'pause', 'stickers'].includes(S.screen) && t - Input.body.lastSeen > 1.5 ? 'block' : 'none';
@@ -2900,12 +3147,13 @@ const App = (() => {
   })();
 
   /* ── touch / mouse test mode ── */
+  let tapCount = 0;
   function touch(e) {
     if (S.mode !== 'touch') return;
     if (e.pointerType !== 'mouse' && !e.buttons && e.type !== 'pointerdown') return;
     const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / scale, y = (e.clientY - r.top) / scale, t = performance.now() / 1000;
     const h = Input.hand('t' + (e.pointerType === 'mouse' ? 0 : e.pointerId), '#ffd23f'); h.hold = e.pointerType === 'mouse' ? .5 : .12;
-    if (e.type === 'pointerdown') h.seen = -9;
+    if (e.type === 'pointerdown') { h.seen = -9; h.taps = ++tapCount; }      // every new touch gets its own number
     Input.setHand(h, x, y, t, true);
     if (e.type === 'pointerdown') h.x = h.px = x, h.y = h.py = y;
     Object.assign(Input.body, { seen: true, lastSeen: t, x: clamp((x - 130) / (W - 260), 0, 1), duck: y > 540, jump: y < 260 });
