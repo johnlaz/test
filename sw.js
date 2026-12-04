@@ -5,10 +5,12 @@
  */
 
 // TEST COPY: johnlaz.github.io is shared by other apps, so only ever touch jvox-test caches
-const CACHE_NAME = 'jvox-test-v5.7-soft3';
+const CACHE_NAME = 'jvox-test-v5.7-fix1';
 
 const PRECACHE_URLS = [
+  './',
   './index.html',
+  './assets/jvox_summary.mp3',
   './manifest.json',
   './icon-48.png',
   './icon-72.png',
@@ -25,7 +27,6 @@ const PRECACHE_URLS = [
   './screenshot-aura.jpg',
   './screenshot-regulate.jpg',
   './screenshot-wide.jpg',
-  './sw.js',
 ];
 
 // Allow the app to trigger immediate activation (e.g. "Update available" prompt)
@@ -76,15 +77,20 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Cache-first for everything else (app shell, icons, screenshots)
+  // Cache-first for everything else (app shell, icons, sounds)
+  const isPage = event.request.mode === 'navigate';
   event.respondWith(
-    caches.open(CACHE_NAME).then(c => c.match(event.request)).then(cached => {
+    caches.open(CACHE_NAME).then(c => c.match(event.request, { ignoreSearch: isPage })).then(cached => {
       if (cached) return cached;
       return fetch(event.request).then(response => {
         if (!response || response.status !== 200 || event.request.method !== 'GET') return response;
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, response.clone()));
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.open(CACHE_NAME).then(c => c.match('./index.html')));
+      }).catch(() => isPage
+        // Only a page may fall back to the app page; a missing sound or picture must fail as itself
+        ? caches.open(CACHE_NAME).then(c => c.match('./index.html'))
+        : Response.error());
     })
   );
 });

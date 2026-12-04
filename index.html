@@ -2299,6 +2299,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
 }
 @media(max-width:340px){.b-wand svg{display:none}}
 #hdr .hdr-icon-btn,#hdr button:has(>.hdr-icon){min-width:44px;min-height:44px}
+#toast{white-space:normal!important;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center}
 </style>
 </head>
 <body class="theme-laz">
@@ -2773,9 +2774,9 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
               <option value="brother">Brother</option>
               <option value="sibling">Sibling</option>
             </select>
-            <input type="text" class="d-in sibling-name" id="s-p-siblings" placeholder="Cathy">
+            <input type="text" class="d-in sibling-name" id="s-p-siblings" placeholder="Sam">
           </div>
-          <div style="font-size:10px;color:var(--txt3);margin-top:5px">→ "I have a sister, Cathy" — leave name blank to skip</div>
+          <div style="font-size:10px;color:var(--txt3);margin-top:5px">→ "I have a sister, Sam" — leave name blank to skip</div>
         </div>
         <div class="d-sec"><div class="d-lbl">Emergency Contact Name</div><input type="text" class="d-in" id="s-p-ecname" placeholder="Dad"></div>
         <div class="d-sec"><div class="d-lbl">Emergency Contact Phone</div><input type="tel" class="d-in" id="s-p-ecphone" placeholder="555-000-1234"></div>
@@ -2805,7 +2806,6 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
         <button class="d-tog" id="s-voice-test" onclick="testSelectedVoice()" style="padding:5px 12px;font-size:12px">🔊 Test Voice</button>
       </div>
       <div id="voice-card-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:220px;overflow-y:auto;padding-right:2px">
-        <div class="voice-testing-note"><span class="vtn-icon">🚧</span><span>Voice selection is <strong>disabled in this testing build</strong>. Only the default system voice is active. Full voice switching will be enabled in the release version.</span></div>
         <div style="grid-column:span 2;font-size:12px;color:var(--txt3);font-style:italic;padding:8px 0">Loading voices…</div>
       </div>
     </div>
@@ -2821,6 +2821,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <button class="d-tog" onclick="openOv('ov-backup-nudge')" style="width:100%;margin-bottom:6px">💾 Backup My Data</button>
       <button class="d-tog" onclick="document.getElementById('import-file').click()" style="width:100%;margin-bottom:6px">📂 Restore Backup</button>
       <button class="d-tog" onclick="confirmResetToDefaults()" style="width:100%;color:var(--red);border-color:rgba(220,80,80,.35)">🔄 Restore Factory Defaults</button>
+      <button class="d-tog" id="s-undo-restore" onclick="undoRestore()" style="width:100%;margin-bottom:6px;display:none">↩️ Undo Last Restore</button>
       <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
     </div>
     <div class="d-sec" style="border-top:1px solid var(--border);padding-top:14px;display:flex;gap:8px">
@@ -3278,7 +3279,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       </div>
       <div style="display:flex;gap:8px">
         <button onclick="closeOv('ov-phrase-edit')" style="flex:1;padding:11px;background:var(--bg4);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-family:var(--f);font-size:14px;color:var(--txt);font-weight:500">Cancel</button>
-        <button onclick="savePhraseEdit()" style="flex:2;padding:11px;background:var(--accent);color:var(--bg);border:none;border-radius:10px;cursor:pointer;font-family:var(--f);font-size:14px;font-weight:700">Save Phrase</button>
+        <button onclick="saveSitPhrase()" style="flex:2;padding:11px;background:var(--accent);color:var(--bg);border:none;border-radius:10px;cursor:pointer;font-family:var(--f);font-size:14px;font-weight:700">Save Phrase</button>
       </div>
     </div>
   </div>
@@ -3331,9 +3332,6 @@ function injectManifest(iconSrc){
 function setAppleIcon(){  }
 const DEFAULT_CATS = [
 {id:'me',emoji:'🧒',label:'About Me',cls:'c-me',color:'teal',phrases:[
-{e:'👋',t:'My name is Johnny',spk:true},{e:'🎂',t:'I am 6 years old',spk:true},
-{e:'🌴',t:'I live in Florida',spk:true},{e:'👧',t:'I have a sister, Cathy',spk:true},
-{e:'📱',t:"My Dad's phone number is 555-000-1234",spk:true},
 {e:'💬',t:'I am non-verbal but I understand everything',spk:true},
 {e:'🙏',t:'Please be patient with me',spk:true},
 {e:'📲',t:'I use this device to communicate',spk:true},
@@ -3344,7 +3342,7 @@ const DEFAULT_CATS = [
 {e:'🙏',t:'Thank you so much!',spk:true},{e:'🆘',t:'Please help me.',spk:true},
 {e:'🖐️',t:'Get out of here!',spk:true},{e:'😤',t:'Are you kidding me!',spk:true},
 {e:'🙄',t:'Forget about it!!',spk:true},{e:'❤️',t:'I love you Mommy',spk:true},
-{e:'❤️',t:'I love you Daddy',spk:true},{e:'❤️',t:'I love you Cathy',spk:true},
+{e:'❤️',t:'I love you Daddy',spk:true},{e:'❤️',t:'I love you too',spk:true},
 {e:'⭐',t:'You are so smart',spk:true},{e:'🎉',t:'That was amazing!',spk:true},
 ]},
 {id:'first-responder',emoji:'🚨',label:'First Responder',cls:'c-firstresponder',color:'red',phrases:[
@@ -3412,7 +3410,7 @@ const DEFAULT_CATS = [
 {e:'🏊',t:'I want to go to the pool'},{e:'🚗',t:'I want to go for a car ride'},
 ]},
 {id:'people',emoji:'👨‍👩‍👧‍👦',label:'People',phrases:[
-{e:'👧',t:'I want to play with Cathy'},{e:'👨',t:'I want Daddy'},
+{e:'👧',t:'I want to play with my friend'},{e:'👨',t:'I want Daddy'},
 {e:'👩',t:'I want Mommy'},{e:'👴',t:'I want Grandpa'},
 {e:'👵',t:'I want Grandma'},{e:'🧑‍🏫',t:'I want my teacher'},
 {e:'🐶',t:'I want my dog'},{e:'😊',t:'I want to be alone'},
@@ -3677,24 +3675,56 @@ editingScene:null, editingSymScene:null, editingSymIdx:null,
 curScene:'home',
 experienceMode:'child',situations:[],frequentPhrases:{questions:[],responses:[],statements:[]}
 };
+/* Text from typing, AI or a backup is made inert: no markup, and typographic quotes
+   so it can never break out of a button handler. */
+function safeText(s){return String(s).replace(/</g,'‹').replace(/>/g,'›').replace(/'/g,'’').replace(/"/g,'”').replace(/\\/g,'/').replace(/`/g,'’').replace(/&(?=#?\w+;)/g,'＆')}
+function cleanData(v){
+if(typeof v==='string')return v.startsWith('data:')?v.replace(/["'<>]/g,''):safeText(v);
+if(Array.isArray(v)){for(let i=0;i<v.length;i++)v[i]=cleanData(v[i]);return v;}
+if(v&&typeof v==='object'){Object.keys(v).forEach(k=>{const nk=safeText(k),val=cleanData(v[k]);if(nk!==k)delete v[k];v[nk]=val;});return v;}
+return v;
+}
+const isList=a=>Array.isArray(a);
+const VALID={
+cats:v=>isList(v)&&v.length>0&&v.every(c=>c&&typeof c.id==='string'&&typeof c.label==='string'&&isList(c.phrases)&&c.phrases.every(p=>p&&typeof p.t==='string')),
+scenes:v=>v&&typeof v==='object'&&!isList(v)&&Object.values(v).every(a=>isList(a)&&a.every(s=>s&&typeof s.l==='string'&&typeof s.w==='string')),
+core:v=>isList(v)&&v.every(s=>s&&typeof s.l==='string'&&typeof s.w==='string'),
+situations:v=>isList(v)&&v.every(s=>s&&typeof s==='object'),
+frequent:v=>v&&typeof v==='object'&&['questions','responses','statements'].every(k=>v[k]===undefined||isList(v[k]))
+};
+let _dataProblem=false;
+/* Read one saved board. If it is damaged, keep a copy and fall back to the last good one
+   before ever falling back to the factory defaults. */
+function readBoard(key,valid,fallback){
+let raw=null;try{raw=localStorage.getItem(key)}catch(e){}
+if(raw===null)return cleanData(fallback());
+try{const v=JSON.parse(raw);if(valid(v)){try{localStorage.setItem(key+'-lastgood',raw)}catch(e){}return cleanData(v);}}catch(e){}
+_dataProblem=true;
+try{localStorage.setItem(key+'-damaged',raw)}catch(e){}
+try{const g=JSON.parse(localStorage.getItem(key+'-lastgood'));if(valid(g))return cleanData(g);}catch(e){}
+return cleanData(fallback());
+}
 function loadData(){
-try{const c=localStorage.getItem('jvox-cats');if(c)S.cats=JSON.parse(c);else S.cats=JSON.parse(JSON.stringify(DEFAULT_CATS))}catch(e){S.cats=JSON.parse(JSON.stringify(DEFAULT_CATS))}
+S.cats=readBoard('jvox-cats',VALID.cats,()=>JSON.parse(JSON.stringify(DEFAULT_CATS)));
 S.cats.forEach(cat=>(cat.phrases||[]).forEach(p=>{if(p._tag)delete p._tag}));
 if(!S.cats.some(c=>c.id==='first-responder')){
 const frCat=DEFAULT_CATS.find(c=>c.id==='first-responder');
-if(frCat){const insertAt=Math.min(2,S.cats.length);S.cats.splice(insertAt,0,JSON.parse(JSON.stringify(frCat)));try{localStorage.setItem('jvox-cats',JSON.stringify(S.cats));}catch(e){}}
+if(frCat){const insertAt=Math.min(2,S.cats.length);S.cats.splice(insertAt,0,cleanData(JSON.parse(JSON.stringify(frCat))));try{localStorage.setItem('jvox-cats',JSON.stringify(S.cats));}catch(e){}}
 }
-try{const sc=localStorage.getItem('jvox-scenes');if(sc)S.scenes=JSON.parse(sc);else S.scenes=JSON.parse(JSON.stringify(DEFAULT_SCENES))}catch(e){S.scenes=JSON.parse(JSON.stringify(DEFAULT_SCENES))}
-try{const cs=localStorage.getItem('jvox-core');if(cs)S.coreSym=JSON.parse(cs);else S.coreSym=JSON.parse(JSON.stringify(CORE_SYMS))}catch(e){S.coreSym=JSON.parse(JSON.stringify(CORE_SYMS))}
+S.scenes=readBoard('jvox-scenes',VALID.scenes,()=>JSON.parse(JSON.stringify(DEFAULT_SCENES)));
+S.coreSym=readBoard('jvox-core',VALID.core,()=>JSON.parse(JSON.stringify(CORE_SYMS)));
 try{const em=localStorage.getItem('jvox-experience');if(em)S.experienceMode=em;else S.experienceMode='child'}catch(e){S.experienceMode='child'}
-try{const sit=localStorage.getItem('jvox-situations');if(sit)S.situations=JSON.parse(sit);else S.situations=[]}catch(e){S.situations=[]}
-try{const freq=localStorage.getItem('jvox-frequent');if(freq)S.frequentPhrases=JSON.parse(freq);else S.frequentPhrases={questions:[],responses:[],statements:[]}}catch(e){S.frequentPhrases={questions:[],responses:[],statements:[]}}
+S.situations=readBoard('jvox-situations',VALID.situations,()=>[]);
+S.frequentPhrases=readBoard('jvox-frequent',VALID.frequent,()=>({questions:[],responses:[],statements:[]}));
+if(_dataProblem)setTimeout(()=>toast('Some saved boards were damaged. The last good copy was loaded.'),3500);
 if(!S.scenes[S.curScene])S.curScene=Object.keys(S.scenes)[0]||'home';
 updateExperienceModeBtns();
 updateWandLabel();
 }
 function saveData(){
-try{localStorage.setItem('jvox-cats',JSON.stringify(S.cats));localStorage.setItem('jvox-scenes',JSON.stringify(S.scenes));localStorage.setItem('jvox-core',JSON.stringify(S.coreSym));localStorage.setItem('jvox-experience',S.experienceMode);localStorage.setItem('jvox-situations',JSON.stringify(S.situations));localStorage.setItem('jvox-frequent',JSON.stringify(S.frequentPhrases))}catch(e){}
+try{cleanData(S.cats);cleanData(S.scenes);cleanData(S.coreSym);cleanData(S.situations);cleanData(S.frequentPhrases);
+localStorage.setItem('jvox-cats',JSON.stringify(S.cats));localStorage.setItem('jvox-scenes',JSON.stringify(S.scenes));localStorage.setItem('jvox-core',JSON.stringify(S.coreSym));localStorage.setItem('jvox-experience',S.experienceMode);localStorage.setItem('jvox-situations',JSON.stringify(S.situations));localStorage.setItem('jvox-frequent',JSON.stringify(S.frequentPhrases));return true}
+catch(e){console.error('[save]',e);setTimeout(()=>toast('⚠️ Could not save. Device storage may be full.'),50);return false}
 }
 function showThemeSplash(){
 const bs=document.getElementById('brand-splash');
@@ -3732,6 +3762,7 @@ document.getElementById('vp').style.display=v==='phrases'?'flex':'none';
 document.getElementById('vs').style.display=v==='syms'?'block':'none';
 const va=document.getElementById('va');if(va)va.classList.toggle('active',v==='aura');
 const vr=document.getElementById('vr');if(vr)vr.classList.toggle('active',v==='reg');
+if(v!=='aura'&&window._ambientRecog)stopAmbientListen();
 document.getElementById('vb-c').classList.toggle('on',v==='cats'||v==='phrases');
 document.getElementById('vb-s').classList.toggle('on',v==='syms');
 const vba=document.getElementById('vb-aura');if(vba)vba.classList.toggle('on',v==='aura');
@@ -4194,6 +4225,7 @@ function addWord(w){haptic(38);S.sentence.push(w);renderBar()}
 function doBack(){if(!S.sentence.length)return;haptic(28);S.sentence.pop();renderBar()}
 function doClear(){haptic(45);S.sentence=[];renderBar()}
 function renderBar(){
+S.sentence=S.sentence.map(safeText);
 const bar=document.getElementById('sb');
 bar.querySelectorAll('.chip').forEach(c=>c.remove());
 document.getElementById('sbph').style.display=S.sentence.length?'none':'';
@@ -4204,18 +4236,41 @@ bar.appendChild(c);
 });
 }
 function getTxt(){return S.sentence.join(' ').trim()}
+let _speakSeq=0;
+function fallbackVoice(not){
+const v=(window.speechSynthesis?window.speechSynthesis.getVoices():[]).filter(x=>x.localService&&(!not||x.name!==not.name));
+const en=v.filter(x=>/^en/i.test(x.lang));
+return en.find(x=>x.default)||en.find(x=>/^en[-_]US/i.test(x.lang))||en[0]||null;
+}
+function makeUtterance(t,voice,rate){
+const u=new SpeechSynthesisUtterance(t);
+if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-US';
+u.rate=rate||S.rate||0.9;u.pitch=1;
+return u;
+}
+/* Speak, and if the chosen voice fails or never starts (usually an online voice with no signal),
+   say it again with a voice that lives on the device. Speech must not silently disappear. */
+function sayAloud(t,voice,rate,done){
+const seq=++_speakSeq;
+if(voice&&!voice.localService&&navigator.onLine===false)voice=fallbackVoice(voice);
+window.speechSynthesis.cancel();
+const attempt=(v,canRetry)=>{
+const u=makeUtterance(t,v,rate);
+let timer=null,dropped=false;
+const retry=()=>{if(dropped||seq!==_speakSeq)return;dropped=true;window.speechSynthesis.cancel();attempt(fallbackVoice(v),false);};
+u.onstart=()=>clearTimeout(timer);
+u.onend=()=>{clearTimeout(timer);if(!dropped&&done)done()};
+u.onerror=e=>{clearTimeout(timer);if(dropped)return;if(canRetry&&e.error!=='canceled'&&e.error!=='interrupted')retry();else if(done)done()};
+if(canRetry&&v&&!v.localService)timer=setTimeout(retry,4000);
+window.speechSynthesis.speak(u);
+};
+attempt(voice,!!voice);
+}
 function speakText(t){
 if(!t)return;
 if(!window.speechSynthesis){toast('Speech not available here');return}
-window.speechSynthesis.cancel();
-const u=new SpeechSynthesisUtterance(t);
-const voice=getPreferredVoice();
-if(voice) u.voice=voice;
-u.rate=S.rate||0.9;
-u.pitch=S.theme==='story'?1.12:.95;
 const bar=document.getElementById('sb');bar.classList.add('speaking');
-u.onend=u.onerror=()=>bar.classList.remove('speaking');
-window.speechSynthesis.speak(u);
+sayAloud(t,getPreferredVoice(),S.rate,()=>bar.classList.remove('speaking'));
 }
 function speakSentence(){
 const t=getTxt();if(!t){toast('Nothing to speak yet!');return}
@@ -4310,7 +4365,7 @@ if(ws.some(w=>w.length>2&&(b.dataset.kw||'').includes(w))){b.classList.add('puls
 function haptic(ms=38){if(S.haptic&&navigator.vibrate)navigator.vibrate(ms)}
 function saveHistory(text){
 const t=new Date();const ts=t.getHours().toString().padStart(2,'0')+':'+t.getMinutes().toString().padStart(2,'0');
-S.history.unshift({text,ts});if(S.history.length>40)S.history.pop();
+text=safeText(text);S.history.unshift({text,ts});if(S.history.length>40)S.history.pop();
 try{localStorage.setItem('jvox-history',JSON.stringify(S.history))}catch(e){}
 }
 function openHistory(){
@@ -4355,43 +4410,88 @@ const a=document.createElement('a');a.href=url;a.download='jvox-backup-'+new Dat
 document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
 toast('💾 Backup downloaded!');haptic(50);
 }
-function importData(event){
-const file=event.target.files[0];if(!file)return;
-const reader=new FileReader();
-reader.onload=async e=>{
-try{
-const d=JSON.parse(e.target.result);
-if(d.cats)S.cats=d.cats;
-if(d.scenes)S.scenes=d.scenes;
-if(d.core)S.coreSym=d.core;
-if(d.situations)S.situations=d.situations;
-if(d.frequentPhrases)S.frequentPhrases=d.frequentPhrases;
-if(d.experienceMode)S.experienceMode=d.experienceMode;
-saveData();renderCats();renderSyms();updateExperienceModeBtns();
-if(d.audio&&d.audio.length){
+const BACKUP_PARTS=[['cats','cats','cats'],['scenes','scenes','scenes'],['core','coreSym','core'],['situations','situations','situations'],['frequentPhrases','frequentPhrases','frequent']];
+/* Check the whole backup before touching anything on the device. */
+function readBackup(text){
+let d;try{d=JSON.parse(text)}catch(e){throw new Error('This file is not a jVox backup')}
+if(!d||typeof d!=='object'||Array.isArray(d))throw new Error('This file is not a jVox backup');
+const found=BACKUP_PARTS.filter(p=>d[p[0]]!==undefined&&d[p[0]]!==null);
+if(!found.length)throw new Error('No jVox boards found in this file');
+found.forEach(p=>{if(!VALID[p[2]](d[p[0]]))throw new Error('Backup is damaged ('+p[0]+'). Nothing was changed.')});
+const out={boards:{},audio:[],photos:[],experienceMode:(d.experienceMode==='adult'||d.experienceMode==='child')?d.experienceMode:null};
+found.forEach(p=>out.boards[p[1]]=cleanData(d[p[0]]));
+(Array.isArray(d.audio)?d.audio:[]).forEach(a=>{
+if(!a||!Number.isInteger(a.index)||a.index<0||a.index>4||typeof a.data!=='string')return;
+const type=typeof a.type==='string'?a.type:'audio/webm';
+if(!/^(audio|video)\//.test(type))return;
+try{out.audio.push({index:a.index,name:safeText(a.name||('Recording '+(a.index+1))),blob:base64ToBlob(a.data,type)})}catch(e){}
+});
+(Array.isArray(d.photos)?d.photos:[]).forEach(p=>{
+if(p&&typeof p.id==='string'&&typeof p.data==='string'&&/^image\/[\w.+-]+$/.test(p.type||'image/webp'))out.photos.push(p);
+});
+return out;
+}
+function snapshotBoards(){
+try{const s={};BACKUP_PARTS.forEach(p=>s[p[0]]=S[p[1]]);s.experienceMode=S.experienceMode;
+localStorage.setItem('jvox-before-restore',JSON.stringify(s));return true;}catch(e){return false}
+}
+function showUndoRestore(){
+const b=document.getElementById('s-undo-restore');if(!b)return;
+let has=false;try{has=!!localStorage.getItem('jvox-before-restore')}catch(e){}
+b.style.display=has?'':'none';
+}
+function putBoards(b){
+Object.keys(b.boards).forEach(k=>S[k]=b.boards[k]);
+if(b.experienceMode){S.experienceMode=b.experienceMode;ls('jvox-experience',b.experienceMode)}
+if(!S.scenes[S.curScene])S.curScene=Object.keys(S.scenes)[0]||'home';
+const ok=saveData();
+renderCats();renderSyms();updateExperienceModeBtns();updateWandLabel();
+if(S.view==='phrases')showView('cats');
+return ok;
+}
+async function applyBackup(b){
+const snap=snapshotBoards();
+if(!putBoards(b))return;
+let missed=false;
+if(b.audio.length){
 for(let i=0;i<5;i++){V2_AUDIO.slots[i]=null;await deleteAudioSlot(i);}
-for(const entry of d.audio){
-const blob=base64ToBlob(entry.data,entry.type||'audio/webm');
-const url=URL.createObjectURL(blob);
-V2_AUDIO.slots[entry.index]={name:entry.name,url,blob};
-await saveAudioSlot(entry.index,blob,entry.name);
+for(const a of b.audio){
+V2_AUDIO.slots[a.index]={name:a.name,url:URL.createObjectURL(a.blob),blob:a.blob};
+await saveAudioSlot(a.index,a.blob,a.name);
 }
 if(document.getElementById('audio-matrix')){renderAudioMatrix();refreshRegLock();}
 }
-// Restore phrase photos
-if(d.photos&&d.photos.length){
+if(b.photos.length){
 try{
 const db=await openPhotoDB();
-for(const entry of d.photos){
+for(const p of b.photos){
 const tx=db.transaction(PHOTO_STORE,'readwrite');
-tx.objectStore(PHOTO_STORE).put({data:entry.data,type:entry.type||'image/webp'},entry.id);
+tx.objectStore(PHOTO_STORE).put({data:p.data,type:p.type||'image/webp'},p.id);
 await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=e=>rej(e.target.error);});
 }
-}catch(e){console.warn('[Photo IDB] import',e);}
+}catch(e){missed=true;console.warn('[Photo IDB] import',e);}
 }
-toast('✅ Backup restored!');haptic(80);
-}catch(err){toast('Error reading backup file');}
+showUndoRestore();
+toast(missed?'Boards restored, but some photos could not be saved':(snap?'✅ Backup restored. Undo is in Settings.':'✅ Backup restored!'),4000);haptic(80);
+}
+function undoRestore(){
+confirmDel('Put back the boards you had before the last restore?',()=>{
+try{const b=readBackup(localStorage.getItem('jvox-before-restore'));
+if(putBoards(b)){localStorage.removeItem('jvox-before-restore');showUndoRestore();toast('↩️ Previous boards are back');}}
+catch(e){toast('Could not undo the restore')}
+});
+document.getElementById('conf-yes').textContent='Yes, Put Back';
+}
+function importData(event){
+const file=event.target.files[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=e=>{
+let b;try{b=readBackup(e.target.result)}catch(err){toast('⚠️ '+err.message,4500);return}
+confirmDel('Replace the boards on this device with this backup ('+(b.boards.cats?b.boards.cats.length+(b.boards.cats.length===1?' category':' categories'):'saved boards')+(b.audio.length?', '+b.audio.length+(b.audio.length===1?' sound':' sounds'):'')+(b.photos.length?', '+b.photos.length+(b.photos.length===1?' photo':' photos'):'')+')?',()=>applyBackup(b));
+document.getElementById('conf-yes').textContent='Yes, Restore';
+document.getElementById('conf-backup-row').style.display='block';
 };
+reader.onerror=()=>toast('Error reading backup file');
 reader.readAsText(file);
 event.target.value='';
 }
@@ -4412,6 +4512,7 @@ if(arrow)arrow.textContent=open?'▲':'▼';
 }
 function openSettings(){
 const alreadyOpen=document.getElementById('ov-set').classList.contains('open');
+showUndoRestore();
 if(!alreadyOpen){
 document.getElementById('s-groq').value=S.groqKey;
 document.getElementById('s-rate').value=S.rate;
@@ -4451,6 +4552,7 @@ S.groqKey=document.getElementById('s-groq').value.trim();
 S.rate=parseFloat(document.getElementById('s-rate').value);
 S.haptic=document.getElementById('s-hap').classList.contains('on');
 S.clearAfterSpeak=document.getElementById('s-clear').classList.contains('on');
+const _oldP=loadPersonalInfo();
 const P={
 name:document.getElementById('s-p-name').value.trim(),
 ageNum:document.getElementById('s-p-age').value.trim(),
@@ -4463,7 +4565,7 @@ address:document.getElementById('s-p-address').value.trim(),
 extra:document.getElementById('s-p-extra').value.split('\n').map(s=>s.trim()).filter(Boolean)
 };
 try{localStorage.setItem('jvox-personal',JSON.stringify(P))}catch(e){}
-rebuildAboutMe(P);
+if(JSON.stringify(P)!==JSON.stringify(Object.assign({},P,_oldP)))rebuildAboutMe(P,_oldP);
 try{ls('jvox-groq',S.groqKey);ls('jvox-rate',S.rate);ls('jvox-haptic',S.haptic);ls('jvox-clear',S.clearAfterSpeak);ls('jvox-test-theme',S.theme)}catch(e){}
 updateGroqCallout();
 closeOv('ov-settings-nudge');
@@ -4484,43 +4586,37 @@ function manualRefreshGroqModels(){
 }
 function loadPersonalInfo(){
 try{const raw=localStorage.getItem('jvox-personal');if(raw)return JSON.parse(raw);}catch(e){}
-return {
-name:'Johnny',ageNum:'6',location:'Florida',
-siblingName:'Cathy',siblingGender:'sister',
-ecname:'Dad',ecphone:'555-000-1234',address:'',
-extra:['I am non-verbal but I understand everything','Please be patient with me','I use this device to communicate']
-};
+return {name:'',ageNum:'',location:'',siblingName:'',siblingGender:'sister',ecname:'',ecphone:'',address:'',
+extra:['I am non-verbal but I understand everything','Please be patient with me','I use this device to communicate']};
 }
-function rebuildAboutMe(P){
-const phrases=[];
-if(P.name)       phrases.push({e:'👋',t:'My name is '+P.name,spk:true});
-if(P.ageNum)     phrases.push({e:'🎂',t:'I am '+P.ageNum+' years old',spk:true});
-if(P.location)   phrases.push({e:'🌴',t:'I live in '+P.location,spk:true});
-if(P.siblingName){
-const g=P.siblingGender||'sibling';
-phrases.push({e:g==='brother'?'👦':'👧',t:'I have a '+g+', '+P.siblingName,spk:true});
+function aboutPhrases(P){
+const out=[];const add=(e,t)=>out.push({e,t:safeText(t),spk:true});
+if(P.name)add('👋','My name is '+P.name);
+if(P.ageNum)add('🎂','I am '+P.ageNum+' years old');
+if(P.location)add('🌴','I live in '+P.location);
+if(P.siblingName){const g=P.siblingGender||'sibling';add(g==='brother'?'👦':'👧','I have a '+g+', '+P.siblingName);}
+if(P.ecname&&P.ecphone)add('📱','My '+P.ecname+"'s phone number is "+P.ecphone);
+else if(P.ecphone)add('📱','Emergency contact: '+P.ecphone);
+if(P.address)add('🏠','I live at '+P.address);
+(P.extra||[]).forEach(l=>{if(l)add('💬',l)});
+return out;
 }
-if(P.ecname&&P.ecphone) phrases.push({e:'📱',t:"My "+P.ecname+"'s phone number is "+P.ecphone,spk:true});
-else if(P.ecphone)      phrases.push({e:'📱',t:'Emergency contact: '+P.ecphone,spk:true});
-if(P.address)    phrases.push({e:'🏠',t:'I live at '+P.address,spk:true});
-(P.extra||[]).forEach(line=>{
-if(line) phrases.push({e:'💬',t:line,spk:true});
-});
-if(!phrases.length){
-const def=DEFAULT_CATS.find(c=>c.id==='me');
-if(def) def.phrases.forEach(p=>phrases.push({...p}));
-}
-const idx=S.cats.findIndex(c=>c.id==='me');
-if(idx>=0){
-S.cats[idx].phrases=phrases;
-} else {
-S.cats.unshift({id:'me',emoji:'🧒',label:'About Me',cls:'c-me',color:'teal',phrases});
-}
-saveData();
-renderCats();
-if(S.view==='phrases'&&S.currentCatId==='me'){
-renderPhrases(S.cats.find(c=>c.id==='me'));
-}
+function rebuildAboutMe(P,oldP){
+let cat=S.cats.find(c=>c.id==='me');
+if(!cat){cat={id:'me',emoji:'🧒',label:'About Me',cls:'c-me',color:'teal',phrases:[]};S.cats.unshift(cat);}
+const old=cat.phrases||[];
+const wasGen=new Set(aboutPhrases(oldP||{}).map(p=>p.t));
+const next=aboutPhrases(P);
+next.forEach(p=>{const prev=old.find(o=>o.t===p.t);if(prev){p.e=prev.e;p.spk=prev.spk;if(prev.img)p.img=prev.img;}});
+const nextT=new Set(next.map(p=>p.t));
+const kept=old.filter(o=>!wasGen.has(o.t)&&!nextT.has(o.t));
+/* keep existing order where possible so buttons do not jump around */
+const result=[];
+old.forEach(o=>{const n=next.find(p=>p.t===o.t);if(n&&!result.includes(n))result.push(n);else if(kept.includes(o))result.push(o);});
+next.forEach(n=>{if(!result.includes(n))result.push(n)});
+cat.phrases=result;
+saveData();renderCats();
+if(S.view==='phrases'&&S.currentCatId==='me')renderPhrases(cat);
 }
 function initAboutMeDefaults(){
 const idx=S.cats.findIndex(c=>c.id==='me');
@@ -4532,12 +4628,9 @@ function getPreferredVoice(){
 if(!window.speechSynthesis) return null;
 const voices=window.speechSynthesis.getVoices();
 if(!voices.length) return null;
-const saved=(()=>{try{return localStorage.getItem('jvox-voice')||''}catch(e){return''}})();
-if(saved){
-const match=voices.find(v=>v.name===saved);
-if(match) return match;
-}
-return null;
+let name='',uri='';try{name=localStorage.getItem('jvox-voice')||'';uri=localStorage.getItem('jvox-voice-uri')||''}catch(e){}
+if(!name&&!uri) return null;
+return voices.find(v=>uri&&v.voiceURI===uri)||voices.find(v=>v.name===name)||null;
 }
 function populateVoices(){
 const grid=document.getElementById('voice-card-grid');
@@ -4568,12 +4661,12 @@ return;
 grid.innerHTML='';
 const makeCard=(v)=>{
 const card=document.createElement('div');
-const isSelected=v.name===saved||(v.default&&!saved);
+const isSelected=saved?v.name===saved:v===unique.find(x=>x.default);
 card.className='voice-card'+(isSelected?' vc-on':'');
 card.onclick=()=>{
 document.querySelectorAll('#voice-card-grid .voice-card').forEach(c=>c.classList.remove('vc-on'));
 card.classList.add('vc-on');
-localStorage.setItem('jvox-voice',v.name);
+ls('jvox-voice',v.name);ls('jvox-voice-uri',v.voiceURI||'');
 };
 const premium=v.name.match(/natural|neural|enhanced/i)?'⭐ ':'';
 const lang=v.lang?v.lang.slice(0,5):'';
@@ -4612,12 +4705,8 @@ function testSelectedVoice(){
 if(!window.speechSynthesis){toast('Speech not available here');return}
 const voice=getPreferredVoice();
 const name=voice?voice.name.split(' ').slice(0,3).join(' '):'system default';
-const u=new SpeechSynthesisUtterance('I want to go home please. This is '+name+'.');
-u.rate=S.rate||0.9;
-u.pitch=S.theme==='story'?1.12:.95;
-if(voice) u.voice=voice;
-window.speechSynthesis.cancel();
-window.speechSynthesis.speak(u);
+const r=document.getElementById('s-rate');
+sayAloud('I want to go home please. This is '+name+'.',voice,r?parseFloat(r.value):S.rate);
 toast('🔊 Testing: '+name);
 }
 let _tt=null;
@@ -5087,17 +5176,18 @@ tx.onerror=e=>rej(e.target.error);
 });
 for(let i=0;i<5;i++){
 const rec=records['slot_'+i];
+if(rec&&rec.blob&&/^text\//.test(rec.blob.type)){await deleteAudioSlot(i);continue;}
 if(rec&&rec.blob){
 const url=URL.createObjectURL(rec.blob);
-V2_AUDIO.slots[i]={name:rec.name||'Slot '+(i+1),url,blob:rec.blob};
+V2_AUDIO.slots[i]={name:safeText(rec.name||'Slot '+(i+1)),url,blob:rec.blob};
 }
 }
 // Seed slot 0 with jVox summary if empty and user hasn't explicitly deleted it
 if(!V2_AUDIO.slots[0]&&!localStorage.getItem('jvox-slot0-dismissed')){
 try{
 const r=await fetch('./assets/jvox_summary.mp3');
-if(r.ok){
-const blob=await r.blob();
+const blob=r.ok?await r.blob():null;
+if(blob&&/^audio\//.test(blob.type)){
 const url=URL.createObjectURL(blob);
 V2_AUDIO.slots[0]={name:'About jVox',url,blob};
 await saveAudioSlot(0,blob,'About jVox');
@@ -5214,7 +5304,7 @@ const inp=document.createElement('input');
 inp.type='file';inp.accept='audio/*';
 inp.onchange=e=>{
 const f=e.target.files[0];if(!f)return;
-const name=f.name.replace(/\.[^.]+$/,'');
+const name=safeText(f.name.replace(/\.[^.]+$/,''));
 const url=URL.createObjectURL(f);
 const blob=f.slice(0,f.size,f.type);
 V2_AUDIO.slots[i]={name,url,blob};
@@ -5319,8 +5409,8 @@ return'night';
 }
 function getGeoOverrides(ctx){try{return JSON.parse(localStorage.getItem('geo-override-'+ctx)||'{}');}catch{return{};}}
 function saveGeoOverrides(ctx,map){localStorage.setItem('geo-override-'+ctx,JSON.stringify(map));}
-function getGeoCustomCards(ctx){try{return JSON.parse(localStorage.getItem('geo-custom-'+ctx)||'[]');}catch{return[];}}
-function saveGeoCustomCards(ctx,cards){localStorage.setItem('geo-custom-'+ctx,JSON.stringify(cards));}
+function getGeoCustomCards(ctx){try{return cleanData(JSON.parse(localStorage.getItem('geo-custom-'+ctx)||'[]'));}catch{return[];}}
+function saveGeoCustomCards(ctx,cards){localStorage.setItem('geo-custom-'+ctx,JSON.stringify(cleanData(cards)));}
 function getMergedGeoCards(ctx){
 const def=(GEO_CONTEXTS[ctx]||GEO_CONTEXTS.Home).cards;
 const ov=getGeoOverrides(ctx);
@@ -5613,8 +5703,8 @@ document.getElementById('ambient-preview-text').textContent=transcript;
 clearTimeout(V2_ambientTimer);
 V2_ambientTimer=setTimeout(()=>{V2_lastAmbientText=transcript;V2_lastAmbientBtns=[];processAmbientText(transcript);},2000);
 };
-recog.onerror=()=>stopAmbientListen();
-recog.onend=()=>{if(V2_ambientActive)recog.start();}; 
+recog.onerror=()=>{if(window._ambientRecog===recog)stopAmbientListen()};
+recog.onend=()=>{if(V2_ambientActive&&window._ambientRecog===recog)try{recog.start()}catch(e){stopAmbientListen()}};
 recog.start();
 window._ambientRecog=recog;
 }
@@ -5939,7 +6029,7 @@ if(S.groqKey){
 try{S.rate=parseFloat(localStorage.getItem('jvox-rate'))||0.9}catch(e){S.rate=0.9}
 try{S.haptic=localStorage.getItem('jvox-haptic')!=='false'}catch(e){S.haptic=true}
 try{S.clearAfterSpeak=localStorage.getItem('jvox-clear')==='true'}catch(e){S.clearAfterSpeak=false}
-try{const h=localStorage.getItem('jvox-history');if(h)S.history=JSON.parse(h)}catch(e){}
+try{const h=localStorage.getItem('jvox-history');if(h)S.history=cleanData(JSON.parse(h))}catch(e){S.history=[]}
 let saved='';try{saved=localStorage.getItem('jvox-test-theme')||localStorage.getItem('jvox-theme')||'';if(saved)saved=normTheme(saved)}catch(e){}
 initAboutMeDefaults();
 renderCats();renderSyms();showView('cats');
@@ -6074,7 +6164,7 @@ document.addEventListener('DOMContentLoaded',init);
 
 /* ===== Header dropdown menu, Keyboard, Pinned, Compact mode ===== */
 S.pinned = S.pinned || [];
-try{const p=localStorage.getItem('jvox-pinned');if(p)S.pinned=JSON.parse(p);}catch(e){}
+try{const p=localStorage.getItem('jvox-pinned');if(p)S.pinned=cleanData(JSON.parse(p));}catch(e){S.pinned=[]}
 function savePinned(){try{localStorage.setItem('jvox-pinned',JSON.stringify(S.pinned))}catch(e){}}
 
 function toggleHdrMenu(){
@@ -6686,21 +6776,6 @@ function openPhraseEdit(sitId,arrayKey,index){
   setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},200);
 }
 
-function savePhraseEdit(){
-  if(!_phraseEditCtx)return;
-  const {sitId,arrayKey,index}=_phraseEditCtx;
-  const sit=S.situations.find(s=>s.id===sitId);
-  if(!sit)return;
-  const newTxt=document.getElementById('phrase-edit-input').value.trim();
-  if(!newTxt){toast('Phrase cannot be empty');return}
-  if(!sit[arrayKey])sit[arrayKey]=[];
-  sit[arrayKey][index]=newTxt;
-  saveData();
-  closeOv('ov-phrase-edit');
-  openSituation(sitId);
-  toast('Phrase updated');
-}
-
 function addSituationPhrase(sitId,arrayKey){
   const sit=S.situations.find(s=>s.id===sitId);
   if(!sit)return;
@@ -6717,14 +6792,12 @@ function addSituationPhrase(sitId,arrayKey){
   setTimeout(()=>document.getElementById('phrase-edit-input').focus(),200);
 }
 
-/* Patch savePhraseEdit to handle new vs edit */
-const _origSavePhraseEdit=savePhraseEdit;
-savePhraseEdit=function(){
+function saveSitPhrase(){
   if(!_phraseEditCtx)return;
   const {sitId,arrayKey,index,_isNew}=_phraseEditCtx;
   const sit=S.situations.find(s=>s.id===sitId);
   if(!sit)return;
-  const newTxt=document.getElementById('phrase-edit-input').value.trim();
+  const newTxt=safeText(document.getElementById('phrase-edit-input').value.trim());
   if(!newTxt){toast('Phrase cannot be empty');return}
   if(!sit[arrayKey])sit[arrayKey]=[];
   if(_isNew){sit[arrayKey].push(newTxt);}
@@ -6733,7 +6806,7 @@ savePhraseEdit=function(){
   closeOv('ov-phrase-edit');
   openSituation(sitId);
   toast(_isNew?'Phrase added':'Phrase updated');
-};
+}
 
 function deleteSituationPhrase(sitId,arrayKey,index){
   confirmDel('Delete this phrase?',()=>{
@@ -7212,6 +7285,10 @@ function _dwellTick(){
     }
   }catch(e){}
 })();
+</script>
+<script>
+// Never keep listening or recording once the app is out of sight.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(window._ambientRecog)stopAmbientListen();if(V2_AUDIO.recorder)stopRecSlot();});
 </script>
 </body>
 </html>
