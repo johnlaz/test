@@ -2325,6 +2325,21 @@ body.aura-mode #vbar .vb{white-space:normal;line-height:1.2;padding-left:2px;pad
 @media (prefers-reduced-motion:reduce){
 *:not(#zen-overlay *),*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+body.kiosk-active #hdr .hdr-icon{display:block!important}
+@media (orientation:landscape) and (max-height:500px){
+#hdr{padding-top:2px!important;padding-bottom:2px!important;min-height:0!important}
+#hdr .ibtn,#hdr .mt-btn{height:36px!important;min-height:36px!important}
+#hdr .hdr-icon,#hdr .hdr-icon img{max-height:32px;max-width:32px}
+#sw,body.compact #sw{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;padding:4px 8px!important;min-height:0!important}
+#sw #sb{flex:1;min-width:0;min-height:44px!important;max-height:52px;overflow-y:auto;margin:0!important;padding:4px 8px!important}
+#sw .sa{flex-shrink:0;margin:0!important;padding:0!important;gap:4px!important}
+#sw .sa .ab{min-height:44px!important;height:44px;padding:0 10px!important;flex:0 0 auto!important;min-width:44px;white-space:nowrap}
+#sw .sa .b-wand{font-size:12px}
+#vbar .vb,body.compact #vbar .vb,body.aura-mode #vbar .vb{min-height:34px!important;padding-top:4px!important;padding-bottom:4px!important;white-space:nowrap}
+#qstrip{padding:2px 8px!important}
+#qstrip button{min-height:36px!important}
+#edit-banner.show{padding-top:2px!important;padding-bottom:2px!important}
+}
 </style>
 </head>
 <body class="theme-laz">
@@ -3719,7 +3734,7 @@ experienceMode:'child',situations:[],frequentPhrases:{questions:[],responses:[],
 };
 /* Text from typing, AI or a backup is made inert: no markup, and typographic quotes
    so it can never break out of a button handler. */
-function safeText(s){return String(s).replace(/</g,'‹').replace(/>/g,'›').replace(/'/g,'’').replace(/"/g,'”').replace(/\\/g,'/').replace(/`/g,'’').replace(/&(?=#?\w+;)/g,'＆')}
+function safeText(s){return String(s).replace(/[\r\n\u2028\u2029]+/g,' ').replace(/</g,'‹').replace(/>/g,'›').replace(/'/g,'’').replace(/"/g,'”').replace(/\\/g,'/').replace(/`/g,'’').replace(/&(?=#?\w+;)/g,'＆')}
 function cleanData(v){
 if(typeof v==='string')return v.startsWith('data:')?v.replace(/["'<>]/g,''):safeText(v);
 if(Array.isArray(v)){for(let i=0;i<v.length;i++)v[i]=cleanData(v[i]);return v;}
@@ -3731,7 +3746,7 @@ const VALID={
 cats:v=>isList(v)&&v.length>0&&v.every(c=>c&&typeof c.id==='string'&&typeof c.label==='string'&&isList(c.phrases)&&c.phrases.every(p=>p&&typeof p.t==='string')),
 scenes:v=>v&&typeof v==='object'&&!isList(v)&&Object.values(v).every(a=>isList(a)&&a.every(s=>s&&typeof s.l==='string'&&typeof s.w==='string')),
 core:v=>isList(v)&&v.every(s=>s&&typeof s.l==='string'&&typeof s.w==='string'),
-situations:v=>isList(v)&&v.every(s=>s&&typeof s==='object'),
+situations:v=>isList(v)&&v.every(s=>s&&typeof s.title==='string'&&['questions','responses','statements','my_questions'].every(k=>s[k]===undefined||isList(s[k]))),
 frequent:v=>v&&typeof v==='object'&&['questions','responses','statements'].every(k=>v[k]===undefined||isList(v[k]))
 };
 let _dataProblem=false;
@@ -3746,6 +3761,7 @@ try{localStorage.setItem(key+'-damaged',raw)}catch(e){}
 try{const g=JSON.parse(localStorage.getItem(key+'-lastgood'));if(valid(g))return cleanData(g);}catch(e){}
 return cleanData(fallback());
 }
+function fillSituations(){S.situations.forEach(s=>['questions','responses','statements','my_questions'].forEach(k=>{if(!isList(s[k]))s[k]=[]}))}
 function loadData(){
 S.cats=readBoard('jvox-cats',VALID.cats,()=>JSON.parse(JSON.stringify(DEFAULT_CATS)));
 S.cats.forEach(cat=>(cat.phrases||[]).forEach(p=>{if(p._tag)delete p._tag}));
@@ -3757,6 +3773,7 @@ S.scenes=readBoard('jvox-scenes',VALID.scenes,()=>JSON.parse(JSON.stringify(DEFA
 S.coreSym=readBoard('jvox-core',VALID.core,()=>JSON.parse(JSON.stringify(CORE_SYMS)));
 try{const em=localStorage.getItem('jvox-experience');if(em)S.experienceMode=em;else S.experienceMode='child'}catch(e){S.experienceMode='child'}
 S.situations=readBoard('jvox-situations',VALID.situations,()=>[]);
+fillSituations();
 S.frequentPhrases=readBoard('jvox-frequent',VALID.frequent,()=>({questions:[],responses:[],statements:[]}));
 if(_dataProblem)setTimeout(()=>toast('Some saved boards were damaged. The last good copy was loaded.'),3500);
 if(!S.scenes[S.curScene])S.curScene=Object.keys(S.scenes)[0]||'home';
@@ -3788,11 +3805,11 @@ setTimeout(showOnboarding, 600);
 function normTheme(t){return t==='story'||t==='light'?'story':'laz'}
 function applyTheme(t){
 t=normTheme(t);S.theme=t;
-document.body.className='theme-'+t+(S.editMode?' edit-mode':'');
+const bc=document.body.classList;[...bc].filter(c=>c.startsWith('theme-')).forEach(c=>bc.remove(c));bc.add('theme-'+t);bc.toggle('edit-mode',!!S.editMode);
 document.getElementById('theme-color-meta').content=t==='laz'?'#0d0d0f':'#f4f8f5';
 updateThemeBtns();
 }
-function switchTheme(t){S.theme=t;applyTheme(t)}
+function switchTheme(t){applyTheme(t);ls('jvox-test-theme',S.theme)}
 function updateThemeBtns(){
 document.getElementById('s-tlaz').classList.toggle('on',S.theme==='laz');
 document.getElementById('s-tstory').classList.toggle('on',S.theme==='story');
@@ -4250,9 +4267,10 @@ document.getElementById('conf-yes').onclick=()=>{closeOv('ov-confirm');grownUp('
 openOv('ov-confirm');
 }
 async function executeReset(){
-closeOv('ov-confirm');
+closeOv('ov-confirm');_restoring=true;
 Object.keys(localStorage).filter(k=>k.startsWith('jvox-')||/^geo-(ctx|override|custom)-/.test(k)).forEach(k=>localStorage.removeItem(k));
 for(let i=0;i<5;i++){V2_AUDIO.slots[i]=null;await deleteAudioSlot(i);}
+try{await audioUndo('delete')}catch(e){}
 try{const db=await openPhotoDB();const tx=db.transaction(PHOTO_STORE,'readwrite');tx.objectStore(PHOTO_STORE).clear();
 await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=rej});}catch(e){console.warn('[Photo IDB] clear',e)}
 toast('✅ Reset to factory defaults');haptic(80);
@@ -4294,14 +4312,21 @@ window.speechSynthesis.cancel();
 const attempt=(v,canRetry)=>{
 const u=makeUtterance(t,v,rate);
 let timer=null,dropped=false;
-const retry=()=>{if(dropped||seq!==_speakSeq)return;dropped=true;window.speechSynthesis.cancel();attempt(fallbackVoice(v),false);};
+const stale=()=>dropped||seq!==_speakSeq;
+const retry=()=>{if(stale())return;dropped=true;window.speechSynthesis.cancel();attempt(fallbackVoice(v),false);};
 u.onstart=()=>clearTimeout(timer);
-u.onend=()=>{clearTimeout(timer);if(!dropped&&done)done()};
-u.onerror=e=>{clearTimeout(timer);if(dropped)return;if(canRetry&&e.error!=='canceled'&&e.error!=='interrupted')retry();else if(done)done()};
+u.onend=()=>{clearTimeout(timer);if(!stale()&&done)done()};
+u.onerror=e=>{
+clearTimeout(timer);if(stale())return;
+const stopped=e.error==='canceled'||e.error==='interrupted';
+if(!stopped&&canRetry){retry();return}
+if(!stopped)toast('The voice did not work. Try another voice in Settings.',4000);
+if(done)done();
+};
 if(canRetry&&v&&!v.localService)timer=setTimeout(retry,4000);
 window.speechSynthesis.speak(u);
 };
-attempt(voice,!!voice);
+attempt(voice,true);
 }
 function speakText(t){
 if(!t)return;
@@ -4316,7 +4341,7 @@ bar.classList.add('speaking');_speakStarted=Date.now();syncSpeakBtn();
 const urls=clipPlan(t);
 if(!urls){device();return}
 _speakSeq++;if(window.speechSynthesis)speechSynthesis.cancel();
-playClips(urls,done,device);
+playClips(urls,done,from=>{const rest=from?urls.texts.slice(from).join(' '):t;if(!window.speechSynthesis){done();return}sayAloud(rest,getPreferredVoice(),S.rate,done)});
 }
 function speakSentence(){
 if(isSpeaking()){if(Date.now()-_speakStarted>600)stopSpeech();return}
@@ -4367,10 +4392,29 @@ try{localStorage.setItem('jvox-history',JSON.stringify(S.history))}catch(e){}
 }
 
 
+async function readStoredSlots(){
+try{const db=await openAudioDB();const out=[];
+for(let i=0;i<5;i++){out[i]=await new Promise((res,rej)=>{const r=db.transaction(AUDIO_STORE,'readonly').objectStore(AUDIO_STORE).get('slot_'+i);r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error)})}
+return out;}catch(e){console.warn('[Audio IDB] read',e);return null}
+}
+const AUDIO_UNDO='before_restore';
+async function audioUndo(mode,value){
+const db=await openAudioDB();
+return new Promise((res,rej)=>{const tx=db.transaction(AUDIO_STORE,mode==='get'?'readonly':'readwrite');const st=tx.objectStore(AUDIO_STORE);
+const r=mode==='get'?st.get(AUDIO_UNDO):mode==='put'?st.put(value,AUDIO_UNDO):st.delete(AUDIO_UNDO);
+tx.oncomplete=()=>res(r.result);tx.onerror=tx.onabort=()=>rej(tx.error)});
+}
+async function reloadSlots(){
+V2_AUDIO.slots=[null,null,null,null,null];await loadAllAudioSlots();
+if(document.getElementById('audio-matrix')){renderAudioMatrix();refreshRegLock();}
+}
 async function exportData(){
 const payload={version:3,cats:S.cats,scenes:S.scenes,core:S.coreSym,situations:S.situations,frequentPhrases:S.frequentPhrases,experienceMode:S.experienceMode,exported:new Date().toISOString(),settings:collectSettings(),audio:[],photos:[]};
+/* read what is stored: the sound slots are only in memory after Calm Time has been opened */
+const stored=await readStoredSlots();
+if(!stored){toast('⚠️ Could not read your recordings, so no backup was made. Close jVox and try again.',5000);return}
 for(let i=0;i<5;i++){
-const slot=V2_AUDIO.slots[i];
+const slot=stored[i]||V2_AUDIO.slots[i];
 if(slot&&slot.blob){
 try{
 const b64=await blobToBase64(slot.blob);
@@ -4433,6 +4477,7 @@ function putBoards(b){
 Object.keys(b.boards).forEach(k=>S[k]=b.boards[k]);
 if(b.experienceMode){S.experienceMode=b.experienceMode;ls('jvox-experience',b.experienceMode)}
 if(!S.scenes[S.curScene])S.curScene=Object.keys(S.scenes)[0]||'home';
+fillSituations();
 const ok=saveData();
 if(ok&&b.settings)writeSettings(b.settings);
 renderCats();renderSyms();updateExperienceModeBtns();updateWandLabel();
@@ -4440,17 +4485,18 @@ if(S.view==='phrases')showView('cats');
 return ok;
 }
 async function applyBackup(b){
+/* keep a copy of the recordings first; without it, nothing gets replaced */
+try{
+if(b.audio.length){const old=await readStoredSlots();if(!old)throw new Error();await audioUndo('put',{slots:old});}
+else await audioUndo('delete');
+}catch(e){toast('⚠️ Could not keep a copy of your recordings, so nothing was changed.',5000);return}
 const snap=snapshotBoards();
-if(!putBoards(b))return;
+if(b.settings)_restoring=true;
+if(!putBoards(b)){_restoring=false;return}
 let missed=false;
-if(b.audio.length){
-for(let i=0;i<5;i++){V2_AUDIO.slots[i]=null;await deleteAudioSlot(i);}
-for(const a of b.audio){
-V2_AUDIO.slots[a.index]={name:a.name,url:URL.createObjectURL(a.blob),blob:a.blob};
-await saveAudioSlot(a.index,a.blob,a.name);
-}
-if(document.getElementById('audio-matrix')){renderAudioMatrix();refreshRegLock();}
-}
+/* only the slots that are in the backup are replaced; other recordings stay */
+for(const a of b.audio){await saveAudioSlot(a.index,a.blob,a.name);}
+if(b.audio.length)await reloadSlots();
 if(b.photos.length){
 try{
 const db=await openPhotoDB();
@@ -4466,10 +4512,19 @@ toast(missed?'Boards restored, but some photos could not be saved':(snap?'✅ Ba
 if(b.settings)setTimeout(()=>location.reload(),1600);
 }
 function undoRestore(){
-confirmDel('Put back the boards you had before the last restore?',()=>{
-try{const b=readBackup(localStorage.getItem('jvox-before-restore'));
-if(putBoards(b)){localStorage.removeItem('jvox-before-restore');showUndoRestore();toast('↩️ Previous boards are back');if(b.settings)setTimeout(()=>location.reload(),1200);}}
-catch(e){toast('Could not undo the restore')}
+confirmDel('Put back the boards and recordings you had before the last restore?',async()=>{
+try{
+const b=readBackup(localStorage.getItem('jvox-before-restore'));
+const kept=await audioUndo('get');
+if(b.settings)_restoring=true;
+if(!putBoards(b)){_restoring=false;return}
+if(kept&&kept.slots){
+for(let i=0;i<5;i++){const r=kept.slots[i];if(r&&r.blob)await saveAudioSlot(i,r.blob,r.name);else await deleteAudioSlot(i);}
+await audioUndo('delete');await reloadSlots();
+}
+localStorage.removeItem('jvox-before-restore');showUndoRestore();toast('↩️ Previous boards are back');
+if(b.settings)setTimeout(()=>location.reload(),1200);
+}catch(e){_restoring=false;toast('Could not undo the restore')}
 });
 document.getElementById('conf-yes').textContent='Yes, Put Back';
 }
@@ -4478,7 +4533,7 @@ const file=event.target.files[0];if(!file)return;
 const reader=new FileReader();
 reader.onload=e=>{
 let b;try{b=readBackup(e.target.result)}catch(err){toast('⚠️ '+err.message,4500);return}
-confirmDel('Replace the boards on this device with this backup ('+(b.boards.cats?b.boards.cats.length+(b.boards.cats.length===1?' category':' categories'):'saved boards')+(b.audio.length?', '+b.audio.length+(b.audio.length===1?' sound':' sounds'):'')+(b.photos.length?', '+b.photos.length+(b.photos.length===1?' photo':' photos'):'')+')?',()=>grownUp('Restore this backup',()=>applyBackup(b)));
+confirmDel('Replace the boards on this device with this backup ('+(b.boards.cats?b.boards.cats.length+(b.boards.cats.length===1?' category':' categories'):'saved boards')+(b.audio.length?', replacing '+b.audio.length+(b.audio.length===1?' sound':' sounds'):'')+(b.photos.length?', '+b.photos.length+(b.photos.length===1?' photo':' photos'):'')+')?',()=>grownUp('Restore this backup',()=>applyBackup(b)));
 document.getElementById('conf-yes').textContent='Yes, Restore';
 document.getElementById('conf-backup-row').style.display='block';
 };
@@ -4536,7 +4591,9 @@ if(_groqAvailableIds.length)populateGroqModelDropdown(_groqAvailableIds);
 if(S.groqKey&&!_groqAvailableIds.length)refreshGroqModels(true);
 if(!alreadyOpen)setTimeout(()=>{const dr=document.querySelector('#ov-set .dr');if(dr)dr.scrollTop=0;},50);
 }
+let _restoring=false;
 function saveSettings(silent){
+if(_restoring){if(silent!==true)closeOv('ov-set');return}
 const _prevGroqKey=S.groqKey;
 S.groqKey=document.getElementById('s-groq').value.trim();
 S.rate=parseFloat(document.getElementById('s-rate').value);
@@ -5466,8 +5523,8 @@ pager.innerHTML=`
 <div class="geo-pager-label">${escapeHtml((cur&&cur.label)||'Card '+(V2_geoCardIndex+1))} · Card ${V2_geoCardIndex+1} of ${cards.length}</div>
 <div class="geo-pager-actions">
 <button class="geo-pager-btn" onclick="toggleGeoEditMode()">${V2_geoEditMode?'✅ Done Editing':'✏️ Edit Cards'}</button>
-<button class="geo-pager-btn" onclick="addGeoCard('${ctx}')">➕ Add Card</button>
-${cur&&cur.custom?'<button class="geo-pager-btn geo-danger" onclick="deleteGeoCard(\''+ctx+'\','+cur.idx+')">🗑 Delete This Card</button>':''}
+${V2_geoEditMode?`<button class="geo-pager-btn" onclick="addGeoCard('${ctx}')">➕ Add Card</button>`:''}
+${V2_geoEditMode&&cur&&cur.custom?'<button class="geo-pager-btn geo-danger" onclick="deleteGeoCard(\''+ctx+'\','+cur.idx+')">🗑 Delete This Card</button>':''}
 </div>`;
 }
 function navGeoCard(dir){V2_geoCardIndex+=dir;renderGeoCard(V2_GEO.currentCtx);haptic(30);}
@@ -5479,6 +5536,7 @@ renderGeoCard(V2_GEO.currentCtx);
 toast(V2_geoEditMode?'✏️ Edit mode on — tap a button to change it':'Edit mode off');
 }
 function addGeoCard(ctx){
+if(!V2_geoEditMode)return;
 const custom=getGeoCustomCards(ctx);
 const label=prompt('Name this card (e.g. "Weekend", "Snack time"):','Card '+(getMergedGeoCards(ctx).length+1));
 if(label===null)return;
@@ -5493,6 +5551,7 @@ toast('Card added — tap each button to fill it in');
 haptic(50);
 }
 function deleteGeoCard(ctx,customIdx){
+if(!V2_geoEditMode)return;
 if(!confirm('Delete this card? This cannot be undone.'))return;
 const custom=getGeoCustomCards(ctx);
 custom.splice(customIdx,1);
@@ -5696,7 +5755,7 @@ document.getElementById('ambient-preview-text').textContent=transcript;
 clearTimeout(V2_ambientTimer);
 V2_ambientTimer=setTimeout(()=>{V2_lastAmbientText=transcript;V2_lastAmbientBtns=[];processAmbientText(transcript);},2000);
 };
-recog.onerror=()=>{if(window._ambientRecog===recog)stopAmbientListen()};
+recog.onerror=e=>{if(window._ambientRecog!==recog)return;stopAmbientListen();const why=e&&e.error;if(why==='network')toast('Listening needs the internet on this device. The quick replies still work.',4500);else if(why==='not-allowed'||why==='service-not-allowed')toast('The microphone is blocked in the browser settings.',4500);};
 recog.onend=()=>{if(V2_ambientActive&&window._ambientRecog===recog)try{recog.start()}catch(e){stopAmbientListen()}};
 recog.start();
 window._ambientRecog=recog;
@@ -5857,6 +5916,7 @@ wandBtn.setAttribute('aria-label','Magic Wand');
 }
 function trackPhrase(text,type){
 if(!text||!['questions','responses','statements'].includes(type))return;
+if(!isList(S.frequentPhrases[type]))S.frequentPhrases[type]=[];
 const existing=S.frequentPhrases[type].find(p=>p.text===text);
 if(existing){existing.count++;existing.lastUsed=Date.now()}else{S.frequentPhrases[type].push({text,count:1,lastUsed:Date.now()})}
 S.frequentPhrases[type].sort((a,b)=>b.count-a.count);
@@ -5875,7 +5935,7 @@ function openSearch(){
 
 function runSearch(q){
   const results=[];
-  q=(q||'').trim().toLowerCase();
+  q=safeText((q||'').trim()).toLowerCase();
   const el=document.getElementById('search-results');
   if(!q){el.innerHTML='<div class="sr-empty">Start typing to search all phrases, words &amp; situations…</div>';return;}
   if(q.length<2){el.innerHTML='<div class="sr-empty">Keep typing…</div>';return;}
@@ -5974,25 +6034,15 @@ function searchUse(i){
 
 function searchQuickAdd(q){
   closeOv('ov-search');
-  // Pre-populate new phrase dialog — needs edit mode check
-  if(!S.editMode){
-    // Prompt unlock first
-    openOv('ov-unlock');
-    toast('Unlock Edit Mode to add phrases');
-    return;
-  }
-  // Pick first category or let user choose — open phrase editor on first cat
+  if(S_kioskMode){toast('Editing is off in Kiosk Mode');return}
   const cat=S.cats[0];
   if(!cat){toast('No categories yet');return;}
-  S.editingCatId=cat.id;S.editingPhraseIdx=null;
-  document.getElementById('pe-title').textContent='➕ New Phrase';
-  document.getElementById('pe-emoji').value='💬';
-  document.getElementById('pe-text').value=q;
-  document.getElementById('pe-spk').classList.remove('on');
-  document.getElementById('pe-spk').textContent='Speak Direct';
-  document.getElementById('pe-delbtn').style.display='none';
-  openOv('ov-phedit');
-  toast('Choose a category after saving');
+  const open=()=>{
+    if(!S.editMode)enterEditMode();
+    addPhrase(cat.id);
+    document.getElementById('pe-text').value=q;
+  };
+  if(S.editMode)open();else grownUp('Add a new phrase',open);
 }
 
 let _appInitialized = false;
@@ -7157,7 +7207,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(
     <button class="d-cancel" onclick="closeOv('ov-polish')">Keep my words as they are</button>
   </div>
 </div>
-<div class="ov ov-c" id="ov-hold">
+<div class="ov ov-c" id="ov-hold" onclick="if(event.target===this)cancelHold()">
   <div class="dr-c" style="text-align:center;max-width:340px">
     <div class="set-note" style="font-size:13px">For grown-ups</div>
     <div id="hold-title" style="font-size:19px;font-weight:800;margin:4px 0 16px"></div>
@@ -7174,11 +7224,17 @@ function aiReady(){return !!S.groqKey&&navigator.onLine!==false}
 
 /* Polish. Narrow, predictable rules only: never add or remove meaning, and never rewrite
    a sentence that contains "no", "not", "stop" or any other negative. */
+function looksAsked(s){
+if(/\b(no|not|never|stop|dont|cant|wont)\b|n[’']t\b/i.test(s))return false;
+return /^(who|what|where|when|why|how) (is|are|am|do|does|did|can|will|was|were|would|should|time)\b/i.test(s)
+||/^(can|could|may|will|would|should|do|does|did) (I|you|we|he|she|they)\b/i.test(s)
+||/^(is|are|am) (I|you|we|he|she|they|it|this|that|there)\b/i.test(s);
+}
 function tidyText(t){
 let s=t.replace(/\s+/g,' ').trim().replace(/\bi\b/g,'I');
 if(!s)return s;
 s=s.charAt(0).toUpperCase()+s.slice(1);
-if(!/[.!?…]$/.test(s))s+=/^(who|what|where|when|why|how|can|could|may|do|does|did|is|are|am|will|would|should)\b/i.test(s)?'?':'.';
+if(!/[.!?…]$/.test(s))s+=looksAsked(s)?'?':'.';
 return s;
 }
 function polishChoices(raw){
@@ -7199,9 +7255,9 @@ if(statement!==mine)out.push({label:'As a sentence',t:statement});
 let q='',x;
 if(/^I need the (bathroom|toilet)$/i.test(s))q='Can I go to the '+s.split(' ').pop().toLowerCase()+', please?';
 else if(/^I (want|need) help$/i.test(s))q='Can you help me, please?';
-else if(x=s.match(/^I (?:want|need) to (.+)$/i))q='Can I '+x[1]+', please?';
+else if(x=s.match(/^I (?:want|need) to ((?:go|eat|play|see|watch|drink|read|sleep|walk|swim|swing|draw|sit|have)\b.*)$/i))q='Can I '+x[1]+', please?';
 else if(/^I (want|need) more$/i.test(s))q='Can I have more, please?';
-else if(x=s.match(/^I (?:want|need) ((?:a|an|some|the|my) .+)$/i))q='Can I have '+x[1]+', please?';
+else if(x=s.match(/^I (?:want|need) ((?:a|an|some|the|my) [\w’'-]+(?: [\w’'-]+)?)$/i))q='Can I have '+x[1]+', please?';
 else if(/^I (want|need) (water|juice|milk|food|lunch|dinner|breakfast|medicine)$/i.test(s))q='Can I have '+s.split(' ')[2].toLowerCase()+', please?';
 if(q)out.push({label:'As a polite question',t:q});
 return out;
@@ -7290,7 +7346,7 @@ function localReplies(text){
 const t=text.toLowerCase();let P={};try{P=loadPersonalInfo()||{}}catch(e){}
 if(/how are you|how do you feel|are you (ok|okay|alright)/.test(t))return['I’m good','I’m not good','I’m tired','How are you?'];
 if(/your name|who are you/.test(t))return[P.name?'My name is '+P.name:'I can show you my name','What is your name?','Nice to meet you','Please be patient with me'];
-if(/how old/.test(t))return[P.age?'I am '+P.age:'I would rather not say','How old are you?','I need help','Please wait'];
+if(/how old/.test(t))return[P.ageNum?'I am '+P.ageNum+' years old':'I would rather not say','How old are you?','I need help','Please wait'];
 if(/hurt|pain|sore/.test(t))return['Yes, it hurts','No, I’m okay','It hurts here','I need help'];
 if(/thirsty|drink|water|juice|milk/.test(t))return['Yes, please','No, thank you','I want water','I want something else'];
 if(/hungry|\beat\b|food|breakfast|lunch|dinner|snack/.test(t))return['Yes, I’m hungry','No, thank you','I want something else','Later, please'];
@@ -7308,15 +7364,15 @@ document.getElementById('ambient-regen-btn').classList.remove('show');
 
 /* Ready-made situation sets: [they say, I reply, I say, I ask] */
 const SITUATION_PACKS=[
-[/doctor|dentist|clinic|hospital|nurse|medical|check ?up/,['How are you feeling?','Where does it hurt?','Can you open your mouth?','Hold still, please'],['I feel sick','It hurts here','Okay','No, not yet'],['I’m scared','I need a break','Please tell me first','That hurts'],['Will it hurt?','What are you doing?','Can someone stay with me?','Are we almost done?']],
-[/school|class|teacher|lesson/,['How are you today?','Are you ready?','Do you need help?','What did you do?'],['I’m ready','I’m not ready','Yes, please','I did it'],['I need help','I need a break','I finished','It is too loud'],['What do we do next?','Can I go to the bathroom?','Can I sit here?','When is lunch?']],
-[/restaurant|cafe|order|diner|pizza/,['What would you like?','Anything to drink?','Is everything okay?','Would you like more?'],['I want this one','Water, please','It is good','No, thank you'],['I’m hungry','I’m full','I don’t like this','I need a napkin'],['Can I see the menu?','Where is the bathroom?','When is the food coming?','Can we go home?']],
-[/store|shop|grocery|mall|market/,['Do you want this?','Can you help me find it?','Are you ready to pay?','Stay close to me'],['Yes, please','No, thank you','I’m ready','Okay'],['I want that','It is too loud','I need a break','I want to go home'],['Can I have this?','Where are we going next?','How much is it?','Can I carry it?']],
-[/park|playground|pool|play date|playdate/,['Do you want to play?','Can I join you?','Is it your turn?','Time to go soon'],['Yes!','No, thank you','It is my turn','Five more minutes'],['I like this','I’m tired','I’m thirsty','I want to swing'],['Can I play too?','Will you push me?','Can we stay?','What is your name?']],
-[/therap|counsel|speech/,['How was your week?','Can you show me?','Do you want to try?','How do you feel?'],['It was good','It was hard','I will try','Not right now'],['I feel upset','I need a break','I did it','I need more time'],['Can we do that again?','What is next?','How much longer?','Can I choose?']],
-[/hair|barber|salon/,['Are you ready?','Can you hold still?','Is this too short?','Almost done'],['I’m ready','Wait, please','It is okay','No, stop please'],['It is too loud','That tickles','I’m scared','I need a break'],['What is that?','Can you go slowly?','Are we done?','Can I see?']],
-[/car|bus|trip|travel|plane|airport|ride/,['Are you buckled in?','Do you need to stop?','Are you comfortable?','We are almost there'],['Yes','No','I’m okay','I need help'],['I need the bathroom','I’m hungry','I feel sick','It is too loud'],['Where are we going?','How much longer?','Can I have music?','Are we there?']],
-[/family|friend|grand|party|visit|birthday|church/,['How have you been?','Give me a hug?','Do you want to sit with us?','Are you having fun?'],['I’m good','No hug, thank you','Yes, please','I’m having fun'],['I’m happy to see you','I need quiet time','I’m tired','I want to show you something'],['How are you?','Can I sit with you?','Can we play?','When are we leaving?']],
+[/\b(?:doctor|dentist|clinic|hospital|nurse|medical|check ?up)/,['How are you feeling?','Where does it hurt?','Can you open your mouth?','Hold still, please'],['I feel sick','It hurts here','Okay','No, not yet'],['I’m scared','I need a break','Please tell me first','That hurts'],['Will it hurt?','What are you doing?','Can someone stay with me?','Are we almost done?']],
+[/\b(?:school|class|teacher|lesson)/,['How are you today?','Are you ready?','Do you need help?','What did you do?'],['I’m ready','I’m not ready','Yes, please','I did it'],['I need help','I need a break','I finished','It is too loud'],['What do we do next?','Can I go to the bathroom?','Can I sit here?','When is lunch?']],
+[/\b(?:restaurant|cafe|order|diner|pizza)/,['What would you like?','Anything to drink?','Is everything okay?','Would you like more?'],['I want this one','Water, please','It is good','No, thank you'],['I’m hungry','I’m full','I don’t like this','I need a napkin'],['Can I see the menu?','Where is the bathroom?','When is the food coming?','Can we go home?']],
+[/\b(?:store|shop|grocery|mall|market)/,['Do you want this?','Can you help me find it?','Are you ready to pay?','Stay close to me'],['Yes, please','No, thank you','I’m ready','Okay'],['I want that','It is too loud','I need a break','I want to go home'],['Can I have this?','Where are we going next?','How much is it?','Can I carry it?']],
+[/\b(?:park|playground|pool|play date|playdate)/,['Do you want to play?','Can I join you?','Is it your turn?','Time to go soon'],['Yes!','No, thank you','It is my turn','Five more minutes'],['I like this','I’m tired','I’m thirsty','I want to swing'],['Can I play too?','Will you push me?','Can we stay?','What is your name?']],
+[/\b(?:therap|counsel|speech)/,['How was your week?','Can you show me?','Do you want to try?','How do you feel?'],['It was good','It was hard','I will try','Not right now'],['I feel upset','I need a break','I did it','I need more time'],['Can we do that again?','What is next?','How much longer?','Can I choose?']],
+[/\b(?:hair|barber|salon)/,['Are you ready?','Can you hold still?','Is this too short?','Almost done'],['I’m ready','Wait, please','It is okay','No, stop please'],['It is too loud','That tickles','I’m scared','I need a break'],['What is that?','Can you go slowly?','Are we done?','Can I see?']],
+[/\b(?:car|bus|trip|travel|plane|airport|ride)s?\b/,['Are you buckled in?','Do you need to stop?','Are you comfortable?','We are almost there'],['Yes','No','I’m okay','I need help'],['I need the bathroom','I’m hungry','I feel sick','It is too loud'],['Where are we going?','How much longer?','Can I have music?','Are we there?']],
+[/\b(?:family|friend|grand|party|visit|birthday|church)/,['How have you been?','Give me a hug?','Do you want to sit with us?','Are you having fun?'],['I’m good','No hug, thank you','Yes, please','I’m having fun'],['I’m happy to see you','I need quiet time','I’m tired','I want to show you something'],['How are you?','Can I sit with you?','Can we play?','When are we leaving?']],
 [/./,['How are you?','What do you need?','Are you ready?','What do you think?'],['Yes','No','I need a moment','Can you help me?'],['I understand','I don’t understand','I need a break','I like this'],['What is happening?','Where are we going?','Can I ask you something?','What happens next?']]
 ];
 function showReadyMade(note){
@@ -7464,20 +7520,20 @@ function clipUrl(v,h){return './voices/'+v+'/'+h+'.mp3'}
 function clipPlan(t){
 if(!_clipVoice||!_clipIndex)return null;
 const has=s=>Object.prototype.hasOwnProperty.call(_clipIndex,s);
-const whole=clipKey(t);if(has(whole))return[clipUrl(_clipVoice,_clipIndex[whole])];
+const whole=clipKey(t);if(has(whole))return Object.assign([clipUrl(_clipVoice,_clipIndex[whole])],{texts:[t]});
 const w=t.trim().split(/\s+/);if(w.length>60)return null;
 const best=new Array(w.length+1).fill(null);best[0]=[];
 for(let i=0;i<w.length;i++){
 if(!best[i])continue;
-for(let j=w.length;j>=i+2;j--){const k=clipKey(w.slice(i,j).join(' '));if(has(k)&&(!best[j]||best[j].length>best[i].length+1))best[j]=best[i].concat(clipUrl(_clipVoice,_clipIndex[k]));}
+for(let j=w.length;j>=i+2;j--){const part=w.slice(i,j).join(' '),k=clipKey(part);if(has(k)&&(!best[j]||best[j].length>best[i].length+1))best[j]=best[i].concat([[clipUrl(_clipVoice,_clipIndex[k]),part]]);}
 }
-return best[w.length];
+const found=best[w.length];return found?Object.assign(found.map(x=>x[0]),{texts:found.map(x=>x[1])}):null;
 }
 function clipPlaying(){return _clipOn}
 function stopClips(){_clipRun++;_clipOn=false;_clipAudio.onended=_clipAudio.onerror=null;_clipAudio.pause()}
 function playClips(urls,done,fallback){
 stopClips();const run=_clipRun;_clipOn=true;let n=0,timer=0;
-const fail=()=>{if(run!==_clipRun)return;clearTimeout(timer);const started=n>0;stopClips();if(started)done();else fallback();};
+const fail=()=>{if(run!==_clipRun)return;clearTimeout(timer);const at=n;stopClips();fallback(at);};
 const next=()=>{
 if(run!==_clipRun)return;
 if(n>=urls.length){_clipOn=false;done();return}
