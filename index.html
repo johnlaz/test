@@ -3706,14 +3706,16 @@ ts.classList.add('ts-in');
 }, 400);
 }
 function pickTheme(t){
-S.theme=t;ls('jvox-theme',t);
+S.theme=t;ls('jvox-test-theme',t);
 const ts=document.getElementById('theme-splash');
 ts.classList.remove('ts-in');
 ts.classList.add('ts-out');
 applyTheme(t);
 setTimeout(showOnboarding, 600);
 }
+function normTheme(t){return t==='story'||t==='light'?'story':'laz'}
 function applyTheme(t){
+t=normTheme(t);S.theme=t;
 document.body.className='theme-'+t+(S.editMode?' edit-mode':'');
 document.getElementById('theme-color-meta').content=t==='laz'?'#0d0d0f':'#f4f8f5';
 updateThemeBtns();
@@ -4462,7 +4464,7 @@ extra:document.getElementById('s-p-extra').value.split('\n').map(s=>s.trim()).fi
 };
 try{localStorage.setItem('jvox-personal',JSON.stringify(P))}catch(e){}
 rebuildAboutMe(P);
-try{ls('jvox-groq',S.groqKey);ls('jvox-rate',S.rate);ls('jvox-haptic',S.haptic);ls('jvox-clear',S.clearAfterSpeak);ls('jvox-theme',S.theme)}catch(e){}
+try{ls('jvox-groq',S.groqKey);ls('jvox-rate',S.rate);ls('jvox-haptic',S.haptic);ls('jvox-clear',S.clearAfterSpeak);ls('jvox-test-theme',S.theme)}catch(e){}
 updateGroqCallout();
 closeOv('ov-settings-nudge');
 closeOv('ov-set');toast('Saved ✓');haptic(50);
@@ -5938,7 +5940,7 @@ try{S.rate=parseFloat(localStorage.getItem('jvox-rate'))||0.9}catch(e){S.rate=0.
 try{S.haptic=localStorage.getItem('jvox-haptic')!=='false'}catch(e){S.haptic=true}
 try{S.clearAfterSpeak=localStorage.getItem('jvox-clear')==='true'}catch(e){S.clearAfterSpeak=false}
 try{const h=localStorage.getItem('jvox-history');if(h)S.history=JSON.parse(h)}catch(e){}
-let saved='';try{saved=localStorage.getItem('jvox-theme')||''}catch(e){}
+let saved='';try{saved=localStorage.getItem('jvox-test-theme')||localStorage.getItem('jvox-theme')||'';if(saved)saved=normTheme(saved)}catch(e){}
 initAboutMeDefaults();
 renderCats();renderSyms();showView('cats');
 let savedMode='standard';try{savedMode=localStorage.getItem('jvox-mode')||'standard'}catch(e){}

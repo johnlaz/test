@@ -5,7 +5,7 @@
  */
 
 // TEST COPY: johnlaz.github.io is shared by other apps, so only ever touch jvox-test caches
-const CACHE_NAME = 'jvox-test-v5.7-soft2';
+const CACHE_NAME = 'jvox-test-v5.7-soft3';
 
 const PRECACHE_URLS = [
   './index.html',
