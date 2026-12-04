@@ -5,7 +5,7 @@
  */
 
 // TEST COPY: johnlaz.github.io is shared by other apps, so only ever touch jvox-test caches
-const CACHE_NAME = 'jvox-test-v5.7-aura2';
+const CACHE_NAME = 'jvox-test-v5.7-voices3';
 
 // Recorded phrases live in their own cache so app updates never throw them away
 const CLIP_CACHE = 'jvoxtest-clips';
@@ -65,11 +65,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // Pass through external API calls — never cache
-  if (
-    url.hostname === 'api.groq.com' ||
-    url.hostname === 'nominatim.openstreetmap.org'
-  ) return;
+  // Pass through anything from another site — never cache it here
+  if (url.origin !== self.location.origin) return;
 
   if (url.pathname.includes('/voices/') && url.pathname.endsWith('.mp3')) {
     event.respondWith(serveClip(event.request));
