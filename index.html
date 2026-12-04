@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>jVox AAC v5</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
@@ -2226,6 +2226,79 @@ body.theme-story #exp-child.on, body.theme-story #exp-adult.on {
 .sr-empty{text-align:center;padding:24px 12px;color:var(--txt3);font-size:13px;font-style:italic}
 mark{background:var(--aglow);color:var(--accent);border-radius:3px;padding:0 2px;font-style:normal}
 
+
+/* ========== jVox TEST: usability + soft bright pass ========== */
+/* Word Builder labels: bigger, high contrast */
+.sbt{padding:8px 3px}
+.sbt .sl{font-size:13.5px;font-weight:700;line-height:1.15;color:var(--txt);overflow-wrap:break-word;max-width:100%}
+body.compact .sbt .sl{font-size:12px}
+body.comfortable .sbt .sl{font-size:clamp(14px,3.6vw,16px)!important}
+/* Modified Fitzgerald Key: color by word type */
+.sbt.fk-pron{--fk:#e8c400;--fkbg:#fae27a}
+.sbt.fk-verb{--fk:#4fa859;--fkbg:#a9ddaf}
+.sbt.fk-desc{--fk:#4a8fd6;--fkbg:#b3d2f5}
+.sbt.fk-noun{--fk:#e58a3c;--fkbg:#f8be85}
+.sbt.fk-social{--fk:#d9689a;--fkbg:#f6c3da}
+.sbt.fk-neg{--fk:#d9544a;--fkbg:#f5b0a8}
+body.theme-story .sbt[class*="fk-"]{background:var(--fkbg);border:2px solid var(--fk)}
+body.theme-laz .sbt[class*="fk-"]{background:color-mix(in srgb,var(--fk) 22%,#1c1c1e);border:2px solid var(--fk)}
+/* Tap targets: 44px minimum */
+#hdr .ibtn,body.compact #hdr .ibtn{width:44px;height:44px}
+#hdr .mt-btn,body.compact #hdr .mt-btn{min-height:44px;padding-left:10px;padding-right:10px}
+.about-toggle-lbl{display:inline-block;padding:4px 0;line-height:36px}
+.vb,body.compact #vbar .vb{min-height:46px}
+.ph-back{width:46px;height:46px}
+.b-back,.b-clr,body.compact .b-back,body.compact .b-clr{width:48px;min-height:46px}
+.scene-pill{min-height:44px;padding-left:16px;padding-right:16px}
+.reg-lock-btn{min-height:44px;padding-left:16px;padding-right:16px}
+.slot-btn{min-width:44px;min-height:44px}
+.d-cls{min-width:44px;min-height:44px}
+@media(max-width:374px){
+  #hdr .ibtn,body.compact #hdr .ibtn{width:38px;height:44px}
+  #hdr .mt-btn{padding-left:6px;padding-right:6px;font-size:12px}
+  #hdr .hdr-icon{display:none}
+}
+/* Never cut off a phrase (names, phone numbers) */
+.pbt .pt,body.comfortable .pbt .pt,body.compact .pbt .pt{display:block;-webkit-line-clamp:unset;overflow:visible}
+.nw{white-space:nowrap}
+/* Readable helper text */
+body.theme-laz{--txt2:#ebebf5c7;--txt3:#ebebf5a6}
+/* Bright theme: softer colors and fonts, matching the landing page */
+body.theme-story{
+  --bg:#f4f8f5;--bg2:rgba(236,243,239,.92);--bg3:#ffffff;--bg4:#e2ece6;
+  --txt:#1c2b47;--txt2:#3d4c66;--txt3:#56657d;
+  --accent:#2851b8;--gold:#2851b8;--gold2:#3d66cc;--teal:#2c625b;--teal2:#3a7a72;
+  --aglow:rgba(40,81,184,.16);--tglow:rgba(44,98,91,.18);--sborder:rgba(40,81,184,.32);
+  --ios-font:'Atkinson Hyperlegible',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+body.theme-story #hdr{background:rgba(244,248,245,.9)}
+body.theme-story .ph-title,body.theme-story .d-hd,body.theme-story #ob-title,body.theme-story .b-spk,body.theme-story .b-wand{font-family:'Fredoka',var(--ios-font)!important}
+body.theme-story .d-hd{color:var(--txt)!important}
+body.theme-story .b-spk{background:#2c625b;color:#fff;box-shadow:0 4px 14px rgba(44,98,91,.25)}
+body.theme-story .b-wand{background:#fae27a;color:#1c2b47;box-shadow:0 4px 14px rgba(160,135,20,.18)}
+body.theme-story .ce,body.theme-story .pi{background:#e3ecfa;box-shadow:none}
+body.theme-story .scene-pill.on{background:#2851b8;color:#fff}
+body.theme-story .d-save,body.theme-story .d-tog.on,body.theme-story .reg-lock-btn,body.theme-story #edit-banner,body.theme-story #ob-next{background:#2851b8!important;color:#fff!important;box-shadow:none}
+body.theme-story .ob-dot.active{background:#2851b8}
+body.theme-story .epick.sel{background:rgba(40,81,184,.14)!important;border-color:#2851b8!important}
+body.theme-story .aura-gen-btn .ag-tag{background:rgba(40,81,184,.12);color:#2851b8}
+body.theme-story .reg-hdr,body.theme-story .aura-sec-hdr{background:#ecf3ef}
+body.theme-story .reg-section,body.theme-story .aura-section,body.theme-story .audio-slot{border-color:rgba(28,43,71,.14)}
+body.theme-story #sb.refining{box-shadow:0 0 0 3px rgba(40,81,184,.22)}
+body.dwell-on.theme-story .sbt::after{--dwell-rgb:40,81,184}
+.sg{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:480px){.sg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:700px){.sg{grid-template-columns:repeat(7,minmax(0,1fr))}}
+body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8!important;color:#fff!important}
+/* narrow rows: slot name gets its own line so 44px buttons don't squeeze it */
+@media(max-width:480px){.audio-slot{flex-wrap:wrap}.audio-slot .slot-label{flex-basis:calc(100% - 50px)}.audio-slot .slot-actions{width:100%;justify-content:flex-end}}
+@media(max-width:374px){
+  .sbt .sl,body.compact .sbt .sl{font-size:12px}
+  .b-wand{font-size:13px;gap:4px;padding-left:4px;padding-right:4px;min-width:0}
+  .b-back,.b-clr,body.compact .b-back,body.compact .b-clr{width:44px}
+}
+@media(max-width:340px){.b-wand svg{display:none}}
+#hdr .hdr-icon-btn,#hdr button:has(>.hdr-icon){min-width:44px;min-height:44px}
 </style>
 </head>
 <body class="theme-laz">
@@ -2716,7 +2789,7 @@ mark{background:var(--aglow);color:var(--accent);border-radius:3px;padding:0 2px
       <div class="d-lbl" style="margin-bottom:6px">AI Model <span style="font-size:9px;opacity:.6">(text — Magic Wand, Aura replies. Camera vision model auto-selects separately.)</span></div>
       <div style="display:flex;gap:6px;align-items:center">
         <select class="d-sel" id="s-groq-model" style="flex:1" onchange="onGroqModelPicked()"><option value="">⚙️ Auto</option></select>
-        <button class="d-tog" onclick="manualRefreshGroqModels()" style="padding:8px 12px;font-size:12px;white-space:nowrap">🔄 Refresh</button>
+        <button class="d-tog" onclick="manualRefreshGroqModels()" style="min-height:44px;padding:8px 12px;font-size:12px;white-space:nowrap">🔄 Refresh</button>
       </div>
       <div id="groq-model-status" style="font-size:11px;color:var(--txt2);margin-top:6px;line-height:1.4"></div>
     </div>
@@ -3642,7 +3715,7 @@ setTimeout(showOnboarding, 600);
 }
 function applyTheme(t){
 document.body.className='theme-'+t+(S.editMode?' edit-mode':'');
-document.getElementById('theme-color-meta').content=t==='laz'?'#0d0d0f':'#fff8f0';
+document.getElementById('theme-color-meta').content=t==='laz'?'#0d0d0f':'#f4f8f5';
 updateThemeBtns();
 }
 function switchTheme(t){S.theme=t;applyTheme(t)}
@@ -3767,7 +3840,7 @@ data-action="${S.editMode?`editPhrase:${cat.id}:${i}`:`phraseAction:${cat.id}:${
 <button class="ph-del-btn" onclick="event.stopPropagation();confirmDel('Delete phrase?',()=>deletePhraseById('${cat.id}',${i}))">✕</button>
 <button class="ph-edit-btn" onclick="event.stopPropagation();editPhrase('${cat.id}',${i})">✏️</button>
 <span class="pi" id="pi-${cat.id}-${i}">${p.e||'💬'}</span>
-<span class="pt">${p.t}</span>
+<span class="pt">${String(p.t).replace(/\(?\d{3}\)?[-. ]?\d{3}[-. ]\d{4}|\b\d{3}-\d{4}\b/g,'<span class="nw">$&</span>')}</span>
 </div>`).join('')}
 <button class="ph-add-btn" onclick="addPhrase('${cat.id}')">
 <span>➕</span><span>Add Phrase</span>
@@ -3786,6 +3859,12 @@ haptic(45);
 if(spk){saveHistory(text);speakText(text);S.sentence=text.split(' ');renderBar();}
 else{S.sentence=text.split(' ');renderBar();toast('Loaded — tap Speak or edit ✏️')}
 }
+const FK_WORDS={pron:['i','you','family','teacher','friend'],
+verb:['help','i want','go','going to','want to','write','sleep'],
+desc:['happy','sad','angry','hurt','tired','good','bad','more','scared','excited','lonely'],
+noun:['home','car','food','water','bed','bathroom','tv','games','pet','bath','toy','book','computer','art','night','story','light','stuffed animal'],
+social:['please','thank you','yes'],neg:['no','stop']};
+function fkClass(w){w=String(w||'').trim().toLowerCase();const k=Object.keys(FK_WORDS).find(k=>FK_WORDS[k].includes(w));return k?'fk-'+k:''}
 function renderSyms(){
 const sceneKeys=Object.keys(S.scenes);
 if(!S.scenes[S.curScene])S.curScene=sceneKeys[0]||'home';
@@ -3803,7 +3882,7 @@ ${sceneKeys.map(k=>`
 </div>
 <div class="sg" id="scene-sym-grid">
 ${sc.map((s,i)=>`
-<div class="sbt fr" role="button" data-action="${S.editMode?`editSymbol:${S.curScene}:${i}:fr`:`addWord:${esc(s.w)}`}" data-kw="${esc(s.l.toLowerCase()+' '+s.w.toLowerCase())}">
+<div class="sbt fr ${fkClass(s.w)}" role="button" data-action="${S.editMode?`editSymbol:${S.curScene}:${i}:fr`:`addWord:${esc(s.w)}`}" data-kw="${esc(s.l.toLowerCase()+' '+s.w.toLowerCase())}">
 <button class="ph-edit-btn" onclick="event.stopPropagation();editSymbol('${S.curScene}',${i},'fr')" style="display:${S.editMode?'flex':'none'}">✏️</button>
 <button class="ph-del-btn" onclick="event.stopPropagation();confirmDel('Delete symbol?',()=>deleteSymbol('${S.curScene}',${i},'fr'))" style="display:${S.editMode?'flex':'none'}">✕</button>
 <span class="se">${s.e}</span><span class="sl">${s.l}</span>
@@ -3815,7 +3894,7 @@ ${sc.map((s,i)=>`
 <div class="ss-title">Core Vocabulary</div>
 <div class="sg" id="core-sym-grid">
 ${S.coreSym.map((s,i)=>`
-<div class="sbt" role="button" data-action="${S.editMode?`editSymbol:core:${i}:core`:`addWord:${esc(s.w)}`}" data-kw="${esc(s.l.toLowerCase()+' '+s.w.toLowerCase())}">
+<div class="sbt ${fkClass(s.w)}" role="button" data-action="${S.editMode?`editSymbol:core:${i}:core`:`addWord:${esc(s.w)}`}" data-kw="${esc(s.l.toLowerCase()+' '+s.w.toLowerCase())}">
 <button class="ph-edit-btn" onclick="event.stopPropagation();editSymbol('core',${i},'core')" style="display:${S.editMode?'flex':'none'}">✏️</button>
 <button class="ph-del-btn" onclick="event.stopPropagation();confirmDel('Delete symbol?',()=>deleteSymbol('core',${i},'core'))" style="display:${S.editMode?'flex':'none'}">✕</button>
 <span class="se">${s.e}</span><span class="sl">${s.l}</span>
