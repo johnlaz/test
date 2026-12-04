@@ -5,10 +5,13 @@
  */
 
 // TEST COPY: johnlaz.github.io is shared by other apps, so only ever touch jvox-test caches
-const CACHE_NAME = 'jvox-test-v5.7-voices3';
+const CACHE_NAME = 'jvox-test-v5.7-natural4';
 
 // Recorded phrases live in their own cache so app updates never throw them away
 const CLIP_CACHE = 'jvoxtest-clips';
+
+// The large voice engine files have their own cache too, and are only fetched if someone sets that voice up
+const ENGINE_CACHE = 'jvoxtest-engine';
 
 const PRECACHE_URLS = [
   './',
@@ -17,6 +20,7 @@ const PRECACHE_URLS = [
   './assets/app-icon.jpg',
   './assets/jvox_summary.mp3',
   './voices/index.json',
+  './voice-engine.js',
   './fonts/atkinson-400.woff2',
   './fonts/atkinson-700.woff2',
   './fonts/fredoka-500.woff2',
@@ -70,6 +74,17 @@ self.addEventListener('fetch', event => {
 
   if (url.pathname.includes('/voices/') && url.pathname.endsWith('.mp3')) {
     event.respondWith(serveClip(event.request));
+    return;
+  }
+
+  if (url.pathname.includes('/vendor/')) {
+    event.respondWith(caches.open(ENGINE_CACHE).then(async c => {
+      const have = await c.match(event.request);
+      if (have) return have;
+      const response = await fetch(event.request);
+      if (response.status === 200) await c.put(event.request, response.clone());
+      return response;
+    }));
     return;
   }
 

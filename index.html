@@ -2802,9 +2802,14 @@ body.kiosk-active #hdr .hdr-icon{display:block!important}
     <h3 class="set-grp">Voice</h3>
     <div class="d-sec"><div class="d-lbl">Natural recorded voice</div>
       <div class="d-row" style="gap:6px"><button class="d-tog" type="button" id="s-clip-off" onclick="setClipVoice('')" style="flex:1">Off</button><button class="d-tog" type="button" id="s-clip-a" onclick="setClipVoice('a')" style="flex:1">Voice A</button><button class="d-tog" type="button" id="s-clip-b" onclick="setClipVoice('b')" style="flex:1">Voice B</button></div>
-      <div class="set-note">Recordings of the phrases that come with jVox. Works offline once saved. Your own phrases, names and typed sentences use the device voice below, so they sound different. The recordings are computer-generated (Kokoro).</div>
+      <div class="set-note">Recordings of the phrases that come with jVox. Works offline once saved. Your own phrases, names and typed sentences use the device voice below unless you set up Natural voice for everything. The recordings are computer-generated (Kokoro).</div>
       <div class="set-note" id="clip-status" role="status"></div>
-      <button class="d-tog" type="button" id="s-speedtest" onclick="location.href='voice-test.html'" style="width:100%;min-height:44px">⏱️ Voice speed test (temporary)</button>
+    </div>
+    <div class="d-sec"><div class="d-lbl">Natural voice for everything</div>
+      <div class="set-note">Makes Voice A or B on this device for your own phrases, names and typed sentences. One large download. After that it works offline.</div>
+      <button class="d-tog" type="button" id="s-nat-setup" onclick="natSetup()" style="width:100%;min-height:48px">Set up</button>
+      <button class="d-tog" type="button" id="s-nat-remove" onclick="natRemove()" style="width:100%;min-height:44px;margin-top:6px" hidden>Turn off and delete the download</button>
+      <div class="set-note" id="nat-status" role="status"></div>
     </div>
     <div class="d-sec">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
@@ -4281,6 +4286,7 @@ closeOv('ov-confirm');_restoring=true;
 Object.keys(localStorage).filter(k=>k.startsWith('jvox-')||/^geo-(ctx|override|custom)-/.test(k)).forEach(k=>localStorage.removeItem(k));
 for(let i=0;i<5;i++){V2_AUDIO.slots[i]=null;await deleteAudioSlot(i);}
 try{await audioUndo('delete')}catch(e){}
+try{await natWipe()}catch(e){}
 try{const db=await openPhotoDB();const tx=db.transaction(PHOTO_STORE,'readwrite');tx.objectStore(PHOTO_STORE).clear();
 await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=rej});}catch(e){console.warn('[Photo IDB] clear',e)}
 toast('✅ Reset to factory defaults');haptic(80);
@@ -4349,9 +4355,14 @@ sayAloud(t,getPreferredVoice(),S.rate,done);
 stopClips();
 bar.classList.add('speaking');_speakStarted=Date.now();syncSpeakBtn();
 const urls=clipPlan(t);
+const usual=()=>{
 if(!urls){device();return}
 _speakSeq++;if(window.speechSynthesis)speechSynthesis.cancel();
 playClips(urls,done,from=>{const rest=from?urls.texts.slice(from).join(' '):t;if(!window.speechSynthesis){done();return}sayAloud(rest,getPreferredVoice(),S.rate,done)});
+};
+/* A whole recording is best. Otherwise the natural voice, if set up, beats joined pieces or the device voice. */
+if((!urls||urls.length>1)&&typeof natActive==='function'&&natActive()){natSpeak(t,done,usual);return}
+usual();
 }
 function speakSentence(){
 if(isSpeaking()){if(Date.now()-_speakStarted>600)stopSpeech();return}
@@ -7449,13 +7460,14 @@ const on=isSpeaking();
 if(on&&!_speakBtnHTML){_speakBtnHTML=b.innerHTML;b.innerHTML='<span aria-hidden="true">■</span> Stop';b.setAttribute('aria-label','Stop speaking');}
 else if(!on&&_speakBtnHTML){b.innerHTML=_speakBtnHTML;_speakBtnHTML='';b.setAttribute('aria-label','Speak sentence');}
 }
-function stopSpeech(){_speakSeq++;stopClips();if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('sb').classList.remove('speaking');syncSpeakBtn()}
+function stopSpeech(){_speakSeq++;_natWaiting=false;stopClips();if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('sb').classList.remove('speaking');syncSpeakBtn()}
 
 /* ── Parent switches for camera, microphone and location ── */
 const SAFE={camera:true,mic:true,location:false};
 try{Object.assign(SAFE,JSON.parse(localStorage.getItem('jvox-allow')||'{}'))}catch(e){}
 function allowed(k){if(SAFE[k])return true;toast((k==='mic'?'The microphone':'The camera')+' is turned off in Settings, under Safety.',3500);return false}
 function syncSafetyBtns(){
+if(typeof natSync==='function')natSync();
 refreshAuraAI();
 syncAwakeBtn();
 syncClipBtns();
@@ -7487,7 +7499,7 @@ const what=cam&&mic?'Camera and mic on':cam?'Camera on':'Mic on';
 p.innerHTML=(cam?'📷':'')+(mic?'🎙':'')+'<b> '+(cam&&mic?'On':what)+'</b>';
 p.setAttribute('aria-label',what);p.title=what;
 }
-if(isSpeaking()&&!clipPlaying()&&window.speechSynthesis&&!speechSynthesis.speaking&&!speechSynthesis.pending&&Date.now()-_speakStarted>1500){if(++_quietTicks>2){document.getElementById('sb').classList.remove('speaking');syncSpeakBtn()}}else _quietTicks=0;
+if(isSpeaking()&&!clipPlaying()&&!_natWaiting&&window.speechSynthesis&&!speechSynthesis.speaking&&!speechSynthesis.pending&&Date.now()-_speakStarted>1500){if(++_quietTicks>2){document.getElementById('sb').classList.remove('speaking');syncSpeakBtn()}}else _quietTicks=0;
 }
 setInterval(livePill,500);
 
@@ -7603,10 +7615,193 @@ say(bad?'Saved '+got+' of '+urls.length+'. Connect to the internet to finish.':(
 function setClipVoice(v){
 _clipVoice=v;ls('jvox-clip-voice',v);syncClipBtns();stopSpeech();
 const st=document.getElementById('clip-status');if(st)st.textContent='';
+natSync();
 if(!v){_clipSaving++;return}
 loadClipIndex().then(()=>{speakText('I want to go home please.');saveClipsOffline(v,true)}).catch(()=>{if(st)st.textContent='Recordings could not be loaded. Connect to the internet once to save them.'});
 }
 if(_clipVoice)loadClipIndex().then(()=>setTimeout(()=>saveClipsOffline(_clipVoice),3000)).catch(()=>{});
+</script>
+<script>
+/* ── Natural voice for everything (optional). Recordings stay first; the device voice stays the safety net. ── */
+const NAT_SPOKEN='jvoxtest-spoken',NAT_ENGINE='jvoxtest-engine',NAT_KEEP=500,NAT_LIVE_MAX=220;
+let NAT_WAIT=3500;
+let _nat=null,_natWorker=null,_natReady=false,_natLoading=false,_natId=0,_natJobs=[],_natBusy=null,_natWaiting=false,_natMsg='',_natGpu=false,_natFails=0,_natPrep=null,_natScan=0;
+try{const v=JSON.parse(localStorage.getItem('jvox-natural')||'null');if(v&&(v.mode==='live'||v.mode==='saved')&&(v.device==='webgpu'||v.device==='wasm'))_nat=v}catch(e){}
+if(navigator.gpu)navigator.gpu.requestAdapter().then(a=>{_natGpu=!!a;natSync()}).catch(()=>{});
+const natCan=()=>!!(window.Worker&&window.caches);
+function natActive(){return!!(_nat&&_clipVoice&&natCan())}
+const natUrl=(v,t)=>new URL('./spoken/'+v+'/'+encodeURIComponent(clipKey(t)),location.href).href;
+async function natCached(v,t){try{const r=await(await caches.open(NAT_SPOKEN)).match(natUrl(v,t));return r?await r.blob():null}catch(e){return null}}
+async function natStore(v,t,blob){
+try{const c=await caches.open(NAT_SPOKEN);await c.put(natUrl(v,t),new Response(blob,{headers:{'Content-Type':'audio/wav'}}));
+const k=await c.keys();for(let i=0;i<k.length-NAT_KEEP;i++)await c.delete(k[i]);}catch(e){}
+}
+async function natHasModel(device){
+try{const want=device==='webgpu'?/Kokoro-82M.*\/onnx\/model\.onnx/:/Kokoro-82M.*\/onnx\/model_quantized\.onnx/;
+return(await(await caches.open('transformers-cache')).keys()).some(r=>want.test(r.url))}catch(e){return false}
+}
+function natStop(){
+if(_natWorker)_natWorker.terminate();_natWorker=null;_natReady=false;_natLoading=false;
+const dead=_natJobs.concat(_natBusy?[_natBusy]:[]);_natJobs=[];_natBusy=null;
+dead.forEach(j=>{clearTimeout(j.timer);j.done(null)});
+}
+/* Start the engine. Resolves with how long a short sentence took. */
+function natStart(device,onProgress){
+natStop();_natLoading=true;
+return new Promise((res,rej)=>{
+const w=new Worker('./voice-engine.js',{type:'module'}),id=++_natId;_natWorker=w;
+const fail=msg=>{if(_natWorker!==w)return;natStop();rej(new Error(msg))};
+let quiet=setTimeout(()=>fail('The voice took too long to start.'),180000);
+w.onerror=e=>{clearTimeout(quiet);fail(e.message||'The voice engine could not start.')};
+w.onmessage=e=>{
+const m=e.data;
+if(m.id===id){
+clearTimeout(quiet);
+if(m.type==='progress'){quiet=setTimeout(()=>fail('The download stopped.'),180000);if(onProgress)onProgress(m.mb);return}
+if(m.type==='error'){fail(m.message);return}
+_natReady=true;_natLoading=false;res(m.shortMs);natPump();return;
+}
+const j=_natBusy;if(!j||j.id!==m.id)return;
+clearTimeout(j.timer);_natBusy=null;
+if(m.type==='audio'){_natFails=0;natStore(j.voice,j.text,m.blob).then(()=>{j.done(m.blob);natPump()})}
+else{_natFails++;j.done(null);if(_natFails>=3){natStop();_natMsg='The natural voice kept failing, so the usual voices are being used. Close and reopen the app to try again.';natSync()}else natPump()}
+};
+w.postMessage({type:'load',id,device,voice:_clipVoice||'a'});
+});
+}
+/* One sentence at a time. Something a child is waiting for goes to the front. */
+function natMake(voice,text,urgent){
+return new Promise(done=>{
+const same=_natJobs.find(j=>j.voice===voice&&j.text===text);
+if(same){const first=same.done;same.done=b=>{first(b);done(b)};if(urgent){same.urgent=true;_natJobs.splice(_natJobs.indexOf(same),1);_natJobs.unshift(same)}}
+else{const j={voice,text,urgent,done,id:++_natId};if(urgent)_natJobs.unshift(j);else _natJobs.push(j)}
+natPump();
+});
+}
+function natPump(){
+if(!_natReady||_natBusy||!_natJobs.length)return;
+const j=_natBusy=_natJobs.shift();
+j.timer=setTimeout(()=>{if(_natBusy!==j)return;natStop();_natMsg='The natural voice stopped responding. Close and reopen the app to try again.';natSync()},45000);
+_natWorker.postMessage({type:'say',id:j.id,voice:j.voice,text:j.text});
+}
+async function natSpeak(t,done,usual){
+const seq=++_speakSeq,voice=_clipVoice;
+if(window.speechSynthesis)speechSynthesis.cancel();
+_natWaiting=true;
+const over=()=>seq!==_speakSeq;
+const give=()=>{_natWaiting=false;_speakStarted=Date.now();usual()};
+const play=blob=>{
+_natWaiting=false;const u=URL.createObjectURL(blob),free=()=>setTimeout(()=>URL.revokeObjectURL(u),500);
+playClips([u],()=>{free();done()},()=>{free();usual()});
+};
+let blob=await natCached(voice,t);
+if(over())return;
+if(blob){play(blob);return}
+if(t.length>NAT_LIVE_MAX){give();return}
+const live=_nat.mode==='live'&&_natReady;
+const making=_natReady?natMake(voice,t,live):null;
+if(!live){give();return}
+blob=await Promise.race([making,new Promise(r=>setTimeout(()=>r(null),NAT_WAIT))]);
+if(over())return;
+if(blob)play(blob);else give();
+}
+/* Every saved button that has no whole recording, so it can be made ahead of time. */
+function natSavedTexts(){
+const L=[],add=t=>{if(typeof t==='string'&&t.trim()&&t.length<=NAT_LIVE_MAX)L.push(t.trim())};
+try{
+(S.cats||[]).forEach(c=>(c.phrases||[]).forEach(p=>add(p.t)));
+(S.pinned||[]).forEach(p=>add(p&&p.text));
+(S.coreSym||[]).forEach(x=>add(x.w));
+Object.values(S.scenes||{}).forEach(a=>a.forEach(x=>add(x.w)));
+Object.values(S.frequentPhrases||{}).forEach(a=>Array.isArray(a)&&a.forEach(p=>add(p&&p.text)));
+(S.situations||[]).forEach(x=>['questions','responses','statements','my_questions'].forEach(k=>(x[k]||[]).forEach(add)));
+}catch(e){}
+const seen=new Set();
+return L.filter(t=>{const k=clipKey(t);if(seen.has(k))return false;seen.add(k);const u=clipPlan(t);return!u||u.length>1});
+}
+async function natPrepare(){
+if(!natActive()||!_natReady||_natScan||_natBusy||_natJobs.length||document.hidden||isSpeaking())return;
+_natScan=1;
+try{
+const voice=_clipVoice,all=natSavedTexts(),c=await caches.open(NAT_SPOKEN);
+const have=new Set((await c.keys()).map(r=>r.url));
+const need=all.filter(t=>!have.has(natUrl(voice,t)));
+_natPrep={voice,ready:all.length-need.length,all:all.length};natShow();
+if(need.length&&all.length-need.length<NAT_KEEP-50&&!_natBusy&&!isSpeaking()){await natMake(voice,need[0],false);setTimeout(natPrepare,_nat&&_nat.device==='wasm'?3000:700)}
+}catch(e){}finally{_natScan=0}
+}
+setInterval(natPrepare,15000);
+function natShow(){
+const el=document.getElementById('nat-status'),setup=document.getElementById('s-nat-setup'),rm=document.getElementById('s-nat-remove');
+if(!el)return;
+let msg=_natMsg;
+if(!natCan())msg='This browser cannot run the natural voice.';
+else if(!msg&&!_clipVoice)msg='Pick Voice A or Voice B above first.';
+else if(!msg&&_nat){
+msg=_nat.mode==='live'?'On. Typed sentences are made in this voice.':'On for saved buttons. This device is too slow to make typed sentences live, so those use the device voice.';
+if(_natLoading)msg+=' Starting the voice…';
+else if(_natReady&&_natPrep)msg+=' Saved buttons ready: '+_natPrep.ready+' of '+_natPrep.all+'.';
+}
+else if(!msg)msg=_natGpu?'Wi-Fi recommended: about 330 MB.':'Wi-Fi recommended: about 90 MB. This device can make saved buttons ahead of time, but not typed sentences live.';
+el.textContent=msg;
+const running=_nat&&(_natReady||_natLoading);
+setup.hidden=!!running;setup.disabled=!_clipVoice||!natCan()||_natLoading;
+setup.textContent=_nat?'Try again':'Set up (about '+(_natGpu?'330':'90')+' MB)';
+rm.hidden=!_nat&&!_natLoading;
+}
+function natSync(){
+if(!_clipVoice&&(_natReady||_natLoading))natStop();
+else if(_clipVoice&&_nat&&!_natReady&&!_natLoading&&!_natMsg)natResume();
+if(_natPrep&&_natPrep.voice!==_clipVoice)_natPrep=null;
+natShow();natPrepare();
+}
+async function natSetup(){
+if(!_clipVoice||_natLoading)return;
+if(_nat){localStorage.removeItem('jvox-natural-tries');_natMsg='';const ok=await natHasModel(_nat.device);if(ok){natResume();return}_nat=null}
+if(navigator.onLine===false){_natMsg='Connect to Wi-Fi to download the voice.';natShow();return}
+const device=_natGpu?'webgpu':'wasm';
+_natMsg='Downloading the voice. Keep jVox open.';
+const run=natStart(device,mb=>{_natMsg='Downloading the voice: '+mb+' MB. Keep jVox open.';natShow()});
+natShow();
+try{
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+const ms=await run;
+if(!await natHasModel(device))throw new Error('There was not enough room to keep the download.');
+_nat={mode:device==='webgpu'&&ms<=2500?'live':'saved',device};
+ls('jvox-natural',JSON.stringify(_nat));
+if(device==='webgpu')natForget(/Kokoro-82M.*model_quantized/);
+_natMsg='';natShow();speakText('The natural voice is ready to use.');natPrepare();
+}catch(e){
+natStop();_natMsg='Setup did not finish: '+e.message+' Everything else works as before.';natShow();
+}
+}
+/* Bring the voice back after a restart. Never re-downloads by itself, and stops trying if loading keeps closing the app. */
+async function natResume(){
+if(!natActive()||_natReady||_natLoading)return;
+_natLoading=true;
+const stop=m=>{_natLoading=false;_natMsg=m;natShow()};
+if(!await natHasModel(_nat.device))return stop('The downloaded voice is no longer on this device. Tap Try again on Wi-Fi.');
+const tries=Number(localStorage.getItem('jvox-natural-tries'))||0;
+if(tries>=2)return stop('Paused: the app closed twice while starting this voice. This device may not have enough memory.');
+ls('jvox-natural-tries',tries+1);
+try{const run=natStart(_nat.device);natShow();await run;localStorage.removeItem('jvox-natural-tries');_natMsg='';natShow();natPrepare()}
+catch(e){localStorage.removeItem('jvox-natural-tries');stop('The natural voice could not start: '+e.message)}
+}
+async function natForget(match){
+for(const n of['transformers-cache','kokoro-voices']){const c=await caches.open(n);for(const k of await c.keys())if(match.test(k.url))await c.delete(k)}
+}
+async function natWipe(){
+natStop();_nat=null;_natPrep=null;_natMsg='';
+localStorage.removeItem('jvox-natural');localStorage.removeItem('jvox-natural-tries');
+if(!window.caches)return;
+await natForget(/Kokoro-82M/);await caches.delete(NAT_SPOKEN);await caches.delete(NAT_ENGINE);
+}
+async function natRemove(){
+stopSpeech();
+try{await natWipe();_natMsg='Turned off. The download was deleted.'}catch(e){_natMsg='Could not delete everything. Clearing site data in the browser will.'}
+natShow();_natMsg='';
+}
+setTimeout(natResume,4000);
 </script>
 <script>
 /* Ask the browser not to throw away saved boards, and keep the screen awake while talking. */
