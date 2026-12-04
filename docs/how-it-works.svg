@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 150" font-family="system-ui,sans-serif" font-size="18" text-anchor="middle">
-  <rect width="800" height="150" rx="16" fill="#24124f"/>
-  <g fill="#fff"><rect x="20" y="40" width="160" height="70" rx="14" fill="#ff5d73"/><rect x="220" y="40" width="160" height="70" rx="14" fill="#6a46d6"/><rect x="420" y="40" width="160" height="70" rx="14" fill="#2a4cc0"/><rect x="620" y="40" width="160" height="70" rx="14" fill="#1f6b57"/>
-  <text x="100" y="81">Phone camera</text><text x="300" y="72">Body tracking</text><text x="300" y="96" font-size="14">on the device</text><text x="500" y="72">Reach box</text><text x="500" y="96" font-size="14">fits any height</text><text x="700" y="81">Games on TV</text></g>
-  <g stroke="#ffd23f" stroke-width="5" fill="none" stroke-linecap="round"><path d="M188 75h22m-9-9 9 9-9 9"/><path d="M388 75h22m-9-9 9 9-9 9"/><path d="M588 75h22m-9-9 9 9-9 9"/></g>
-</svg>
