@@ -2545,7 +2545,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <span class="zcb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82 2 2 0 11-2.83 2.83 1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51 2 2 0 11-4 0 1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33 2 2 0 11-2.83-2.83 1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1 2 2 0 110-4 1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82 2 2 0 112.83-2.83 1.65 1.65 0 001.82.33h.09a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33 2 2 0 112.83 2.83 1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></span>
       <span class="zcb-lbl">Settings</span>
     </button>
-    <button class="zen-corner-btn" onclick="exitZen()" aria-label="Exit Zen">
+    <button class="zen-corner-btn" onclick="exitZen()" aria-label="Exit Calm Time">
       <span class="zcb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
       <span class="zcb-lbl">Exit</span>
     </button>
@@ -2622,7 +2622,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="aura-section">
         <div class="aura-sec-hdr" onclick="toggleAuraSection('visual')">
           <span class="aura-icon">👁</span>
-          <span class="aura-title">Visual-Sense</span>
+          <span class="aura-title">Look Around</span>
           <span class="aura-status" id="visual-status">Ready</span>
         </div>
         <div class="aura-sec-body" id="visual-body">
@@ -2644,7 +2644,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="aura-section">
         <div class="aura-sec-hdr" onclick="toggleAuraSection('ambient')">
           <span class="aura-icon">🎙</span>
-          <span class="aura-title">Ambient-Sense</span>
+          <span class="aura-title">Listen In</span>
           <span class="aura-status" id="ambient-status">Ready</span>
         </div>
         <div class="aura-sec-body" id="ambient-body">
@@ -2666,7 +2666,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="aura-section">
         <div class="aura-sec-hdr" onclick="triggerGeoSense()">
           <span class="aura-icon">📍</span>
-          <span class="aura-title">Geo-Sense</span>
+          <span class="aura-title">Where I Am</span>
           <span class="aura-status" id="geo-status">Tap to detect</span>
         </div>
         <div class="aura-sec-body" id="geo-body">
@@ -2696,12 +2696,12 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="reg-section">
         <div class="reg-hdr">
           <span class="reg-icon">🌑</span>
-          <span>Zen Overlay</span>
+          <span>Calm Time</span>
         </div>
         <div class="reg-body">
           <p style="font-size:12px;color:var(--txt3);margin-bottom:12px;line-height:1.5">Silences all listeners, dims the grid, and enters a calm full-screen breathing mode.</p>
           <button id="zen-btn" onclick="enterZen()">
-            <span style="font-size:18px">🌑</span> Enter Zen Mode
+            <span style="font-size:18px">🌑</span> Start Calm Time
           </button>
         </div>
       </div>
@@ -2710,7 +2710,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="reg-section">
         <div class="reg-hdr">
           <span class="reg-icon">🎵</span>
-          <span>Custom Audio Matrix</span>
+          <span>My Sounds</span>
         </div>
         <div class="reg-body">
           <div class="reg-lock-banner" id="reg-lock-banner">
@@ -3114,10 +3114,10 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="about-section-title">Core Features</div>
       <div class="about-features">
         <div class="about-feat"><span class="af-icon">📂</span><div><strong>Category Boards</strong><br>Organized phrase libraries across feelings, food, activities, social, and more — fully editable.</div></div>
-        <div class="about-feat"><span class="af-icon">🔤</span><div><strong>Word Builder</strong><br>Build sentences symbol by symbol with a core vocabulary grid and scene-based word sets.</div></div>
+        <div class="about-feat"><span class="af-icon">🔤</span><div><strong>Word Builder</strong><br>Build sentences symbol by symbol with an Everyday Words grid and My Places word sets.</div></div>
         <div class="about-feat"><span class="af-icon">✨</span><div><strong>Magic Wand</strong><br>AI-powered sentence refinement that polishes your words before speaking.</div></div>
         <div class="about-feat"><span class="af-icon">✦</span><div><strong>Aura Mode</strong><br>Smart environmental awareness using camera, microphone, and GPS to suggest the right phrases at the right moment.</div></div>
-        <div class="about-feat"><span class="af-icon">🌿</span><div><strong>Regulate</strong><br>Sensory and emotional regulation tools including Zen Mode and a personal audio matrix.</div></div>
+        <div class="about-feat"><span class="af-icon">🌿</span><div><strong>Regulate</strong><br>Sensory and emotional regulation tools including Calm Time and My Sounds.</div></div>
         <div class="about-feat"><span class="af-icon">🧒</span><div><strong>About Me</strong><br>Personalized identity cards your child can share — name, family, emergency contacts, and more.</div></div>
         <div class="about-feat"><span class="af-icon">📱</span><div><strong>Installable PWA</strong><br>Works offline, installs to your home screen, and runs on any device.</div></div>
       </div>
@@ -3871,7 +3871,7 @@ if(!S.scenes[S.curScene])S.curScene=sceneKeys[0]||'home';
 const sc=S.scenes[S.curScene]||[];
 document.getElementById('vs').innerHTML=`
 <div style="padding:10px 10px 0">
-<div class="ss-title">Scene Fringe</div>
+<div class="ss-title">My Places</div>
 <div class="scene-mgr" id="scene-pills">
 ${sceneKeys.map(k=>`
 <div class="scene-del-wrap">
@@ -3891,7 +3891,7 @@ ${sc.map((s,i)=>`
 <span>➕</span><span>Add Symbol</span>
 </button>
 </div>
-<div class="ss-title">Core Vocabulary</div>
+<div class="ss-title">Everyday Words</div>
 <div class="sg" id="core-sym-grid">
 ${S.coreSym.map((s,i)=>`
 <div class="sbt ${fkClass(s.w)}" role="button" data-action="${S.editMode?`editSymbol:core:${i}:core`:`addWord:${esc(s.w)}`}" data-kw="${esc(s.l.toLowerCase()+' '+s.w.toLowerCase())}">
@@ -5822,7 +5822,7 @@ function runSearch(q){
   // Core vocabulary
   (S.coreSym||[]).forEach(s=>{
     if((s.l||'').toLowerCase().includes(q)||(s.w||'').toLowerCase().includes(q)){
-      results.push({em:s.e||'🔤',txt:s.l+(s.w&&s.w!==s.l?' ('+s.w+')':''),loc:'🔤 Core Vocabulary',type:'word',
+      results.push({em:s.e||'🔤',txt:s.l+(s.w&&s.w!==s.l?' ('+s.w+')':''),loc:'🔤 Everyday Words',type:'word',
         word:s.w,
         action:()=>{closeOv('ov-search');showView('syms');}});
     }

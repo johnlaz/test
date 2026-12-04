@@ -61,7 +61,7 @@
       "sizes": "1080x1920",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Regulate — Zen mode and personal audio matrix"
+      "label": "Regulate — Calm Time and My Sounds"
     },
     {
       "src": "./screenshot-wide.jpg",
@@ -82,7 +82,7 @@
     {
       "name": "Regulate",
       "short_name": "Regulate",
-      "description": "Open Zen mode and audio regulation tools",
+      "description": "Open Calm Time and sound tools",
       "url": "./",
       "icons": [{ "src": "./icon-96.png", "sizes": "96x96" }]
     }
