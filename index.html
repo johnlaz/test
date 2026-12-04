@@ -2300,6 +2300,18 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
 @media(max-width:340px){.b-wand svg{display:none}}
 #hdr .hdr-icon-btn,#hdr button:has(>.hdr-icon){min-width:44px;min-height:44px}
 #toast{white-space:normal!important;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center}
+.polish-opt{display:block;width:100%;min-height:62px;margin-bottom:8px;padding:10px 14px;text-align:left;white-space:normal;font-size:17px;line-height:1.35}
+.polish-opt small{display:block;font-size:12px;opacity:.75;margin-bottom:2px}
+#undo-chip{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;display:none;min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--accent);background:var(--bg3);color:var(--txt);font:700 15px inherit;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#undo-chip.show{display:block}
+.pick-title{font-size:13px;font-weight:700;color:var(--txt2);margin:10px 0 6px}
+.pick-grid,.quick-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.pick-grid button,.quick-row .aura-gen-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;padding:6px 2px;font-size:12px;text-align:center}
+.pick-grid button{border-radius:12px;border:1.5px solid var(--border);background:var(--bg3);color:var(--txt);font-family:inherit;cursor:pointer}
+.pick-grid button.on{border-color:var(--teal);border-width:2.5px}
+.pick-grid button b,.quick-row .aura-gen-btn{font-weight:700}
+.pick-grid button i{font-style:normal;font-size:22px}
+.ready-note{font-size:12.5px;color:var(--txt2);margin-bottom:10px;line-height:1.4}
 </style>
 </head>
 <body class="theme-laz">
@@ -2634,6 +2646,8 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
             <strong>Scene Detected</strong>
             <span id="visual-preview-text">—</span>
           </div>
+          <div class="pick-title">Pick what you see</div>
+          <div class="pick-grid" id="pick-grid"></div>
           <div class="aura-btns-grid" id="visual-btns"></div>
           <button class="aura-regen-btn" id="visual-regen-btn" onclick="regenerateVisual()">
             <span>🔄</span> Not quite right — new options
@@ -2650,11 +2664,17 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
         </div>
         <div class="aura-sec-body" id="ambient-body">
           <button class="aura-trigger-btn" id="ambient-listen-btn" onclick="toggleAmbientListen()">
-            <span>🔊</span> Start Listening (10-sec buffer)
+            <span>🔊</span> Start Listening
           </button>
           <div id="ambient-preview" class="aura-preview" style="display:none">
             <strong>Heard</strong>
             <span id="ambient-preview-text">—</span>
+          </div>
+          <div class="quick-row">
+            <button class="aura-gen-btn" onclick="quickReply('Yes')">👍<span>Yes</span></button>
+            <button class="aura-gen-btn" onclick="quickReply('No')">👎<span>No</span></button>
+            <button class="aura-gen-btn" onclick="quickReply('I don’t know')">🤷<span>I don’t know</span></button>
+            <button class="aura-gen-btn" onclick="quickReply('Wait, please')">✋<span>Wait</span></button>
           </div>
           <div class="aura-btns-grid" id="ambient-btns"></div>
           <button class="aura-regen-btn" id="ambient-regen-btn" onclick="regenerateAmbient()">
@@ -2785,7 +2805,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       </div>
     </div>
 
-    <div class="d-sec"><div class="d-lbl">Groq API Key <span style="font-size:9px;opacity:.6">(Magic Wand + Aura Mode)</span></div><input type="password" class="d-in" id="s-groq" placeholder="gsk_…" onchange="onGroqKeyFieldChange()"></div>
+    <div class="d-sec"><div class="d-lbl">Groq API Key <span style="font-size:9px;opacity:.6">(optional extras)</span></div><input type="password" class="d-in" id="s-groq" placeholder="gsk_…" onchange="onGroqKeyFieldChange()"></div>
     <div class="d-sec">
       <div class="d-lbl" style="margin-bottom:6px">AI Model <span style="font-size:9px;opacity:.6">(text — Magic Wand, Aura replies. Camera vision model auto-selects separately.)</span></div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -2795,7 +2815,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div id="groq-model-status" style="font-size:11px;color:var(--txt2);margin-top:6px;line-height:1.4"></div>
     </div>
     <div id="groq-callout" class="warn-box" style="text-align:center;margin-top:-4px;margin-bottom:12px">
-      <div style="margin-bottom:6px">Free AI key — no credit card. Powers ✨ Magic Wand and ✦ Aura Mode.</div>
+      <div style="margin-bottom:6px">Optional free AI key, no credit card. Adds camera descriptions and extra suggestions. When used, the words or photo are sent to Groq.</div>
       <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(135deg,#c9a84c,#e8c96e);color:#0d0d0f;font-weight:700;padding:6px 16px;border-radius:20px;text-decoration:none;font-size:13px;margin-bottom:5px">🔑 Get free key →</a>
       <div style="font-size:10px;opacity:.65;margin-top:2px">console.groq.com · ~60 seconds</div>
     </div>
@@ -2986,7 +3006,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
   <div class="dr-c">
     <div class="d-hd"><span>Keyboard</span><button class="d-cls" onclick="closeOv('ov-kb')">✕</button></div>
     <textarea class="kb-area" id="kb-input" placeholder="Type what you want to say…" autocomplete="off" autocapitalize="sentences"></textarea>
-    <div class="kb-hint">Magic Wand cleans up grammar and tone before speaking.</div>
+    <div class="kb-hint">Polish offers tidier versions. Nothing is spoken until you tap Speak.</div>
     <div class="kb-actions">
       <button class="ab b-wand" onclick="kbWand()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2M15 10V8M11 6h2M17 6h2M3 21l9-9M12.5 6.5L14 5l1.5 1.5L14 8z"/></svg>Polish</button>
       <button class="ab b-spk" onclick="kbSpeak()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>Speak</button>
@@ -3116,7 +3136,7 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
       <div class="about-features">
         <div class="about-feat"><span class="af-icon">📂</span><div><strong>Category Boards</strong><br>Organized phrase libraries across feelings, food, activities, social, and more — fully editable.</div></div>
         <div class="about-feat"><span class="af-icon">🔤</span><div><strong>Word Builder</strong><br>Build sentences symbol by symbol with an Everyday Words grid and My Places word sets.</div></div>
-        <div class="about-feat"><span class="af-icon">✨</span><div><strong>Magic Wand</strong><br>AI-powered sentence refinement that polishes your words before speaking.</div></div>
+        <div class="about-feat"><span class="af-icon">✨</span><div><strong>Magic Wand</strong><br>Offers tidier versions of your words before you speak. Works offline.</div></div>
         <div class="about-feat"><span class="af-icon">✦</span><div><strong>Aura Mode</strong><br>Smart environmental awareness using camera, microphone, and GPS to suggest the right phrases at the right moment.</div></div>
         <div class="about-feat"><span class="af-icon">🌿</span><div><strong>Regulate</strong><br>Sensory and emotional regulation tools including Calm Time and My Sounds.</div></div>
         <div class="about-feat"><span class="af-icon">🧒</span><div><strong>About Me</strong><br>Personalized identity cards your child can share — name, family, emergency contacts, and more.</div></div>
@@ -3518,6 +3538,12 @@ function groqBody(model,rest){
 }
 /* Pulls Groq's actual error message (not just the status code) out of a
    failed response's JSON body, so toasts say WHY, not just that it failed. */
+/* Every network call gets a time limit so a weak signal never leaves a button spinning. */
+async function fetchT(url,opts,ms){
+  const c=new AbortController();setTimeout(()=>c.abort(),ms||15000);
+  try{return await fetch(url,Object.assign({},opts,{signal:c.signal}));}
+  catch(e){if(e&&e.name==='AbortError')throw new Error('That took too long');throw e;}
+}
 async function groqErr(r){
   let msg='Groq '+r.status;
   try{const j=await r.json();if(j?.error?.message)msg+=': '+j.error.message;}catch(e){}
@@ -3557,7 +3583,7 @@ const GROQ_PROBE_IMAGE='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4
 async function probeVisionModel(candidateIds){
   for(const id of candidateIds){
     try{
-      const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      const r=await fetchT('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
         body:JSON.stringify(groqBody(id,{max_tokens:5,messages:[{role:'user',content:[
           {type:'image_url',image_url:{url:'data:image/png;base64,'+GROQ_PROBE_IMAGE}},
@@ -3573,7 +3599,7 @@ async function refreshGroqModels(silent){
   if(!S.groqKey||_groqModelsRefreshing)return false;
   _groqModelsRefreshing=true;
   try{
-    const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+S.groqKey}});
+    const r=await fetchT('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+S.groqKey}});
     if(!r.ok)throw new Error('status '+r.status);
     const data=await r.json();
     const ids=(data.data||[]).map(m=>m.id);
@@ -3767,7 +3793,7 @@ document.getElementById('vb-c').classList.toggle('on',v==='cats'||v==='phrases')
 document.getElementById('vb-s').classList.toggle('on',v==='syms');
 const vba=document.getElementById('vb-aura');if(vba)vba.classList.toggle('on',v==='aura');
 const vbr=document.getElementById('vb-reg');if(vbr)vbr.classList.toggle('on',v==='reg');
-if(v==='aura')setTimeout(initGeoSense,200);
+if(v==='aura'){setTimeout(initGeoSense,200);if(window.refreshAuraAI)refreshAuraAI();}
 if(v==='reg')setTimeout(initAudioMatrix,200);
 }
 function catColorStyle(c){
@@ -4285,61 +4311,10 @@ trackPhrase(phrase,type);
 speakText(t);
 if(S.clearAfterSpeak){S.sentence=[];renderBar();}
 }
-/* Track wand state for retry variation */
-let _wandLastRaw='';
-let _wandLastResult='';
-let _wandRetryCount=0;
-
-async function magicWand(){
+function magicWand(){
 const raw=getTxt();if(!raw){toast('Add some words first!');return}
-if(!S.groqKey){showGroqNudge('Magic Wand');return}
-const btn=document.getElementById('wand-btn');const bar=document.getElementById('sb');
-btn.classList.add('busy');btn.disabled=true;bar.classList.add('refining');haptic(40);
-
-if(raw!==_wandLastRaw){_wandRetryCount=0;_wandLastResult='';}
-_wandLastRaw=raw;
-_wandRetryCount++;
-
-/* Cycle question → statement → social → question → statement → social...
-   on repeated taps, instead of leaving variety up to the model. The type
-   itself does the differentiating, not just wording/temperature. */
-const WAND_TYPES=['question','statement','social'];
-const wandType=WAND_TYPES[(_wandRetryCount-1)%3];
-const temp=_wandRetryCount>1?0.7:0.3;
-
-const typeInstruction=wandType==='question'
-  ?'Phrase the sentence as a QUESTION the user is asking someone else — starting with a word like "Can", "Do", "What", "Where", "Is", "Will", "Could", or "Should". It MUST end with a question mark. Do not phrase it as a statement.'
-  :wandType==='statement'
-  ?'Phrase the sentence as a STATEMENT — a declarative sentence describing what the user wants, feels, or is saying (e.g. "I want...", "I feel...", "I need...", "I like..."). Do NOT phrase it as a question and do not end it with a question mark.'
-  :'Phrase the sentence as a SOCIAL INVITATION — asking the other person if they want to do this together (e.g. "Do you want to... with me?", "Want to... together?", "Should we...?", "Let\'s..."). It must be an invitation to share the activity, not a plain statement or a fact-question.';
-
-const firstPersonNote=wandType==='social'
-  ?'The output is still the user speaking for themselves — using "I", "we", "let\'s", or speaking directly to the other person ("do you want to") is fine here. Never use he/she/they/the user in third person.'
-  :'Always written in the first person (using "I", "I\'m", "I want", "I feel", "Can I", etc.). Never use he/she/they/the user — the output IS their voice.';
-
-const sysPrompt=`You are an AAC voice assistant. The user is a non-verbal person communicating for themselves. Convert their word fragments into ONE complete, natural sentence. ${firstPersonNote}
-${typeInstruction}
-Return ONLY the sentence, no quotes, no explanation.`;
-
-try{
-const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
-method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
-body:JSON.stringify(groqBody(S.groqModel||GROQ_TEXT_FALLBACK,{max_tokens:80,temperature:temp,
-messages:[{role:'system',content:sysPrompt},{role:'user',content:raw}]}))});
-if(!r.ok)throw await groqErr(r);
-const d=await r.json();let ref=d.choices?.[0]?.message?.content?.trim().replace(/^["']|["']$/g,'');
-if(!ref)throw groqEmptyErr(d);
-if(wandType==='question'&&!ref.endsWith('?'))ref=ref.replace(/[.!]+$/,'')+'?';
-else if(wandType==='statement'&&ref.endsWith('?'))ref=ref.slice(0,-1)+'.';
-/* Social is left alone — it can legitimately end either way ("Let's go" vs
-   "Want to come?") — just make sure SOME terminal punctuation is there. */
-else if(wandType==='social'&&!/[.!?]$/.test(ref))ref+='?';
-_wandLastResult=ref;
-S.sentence=ref.split(' ');renderBar();haptic(80);
-toast(wandType==='question'?'❓ Question version!':wandType==='statement'?'💬 Statement version!':'🤝 Social version!');
-saveHistory(ref);setTimeout(()=>speakText(ref),300);
-}catch(e){toast('Magic Wand error: '+e.message)}
-finally{btn.classList.remove('busy');btn.disabled=false;bar.classList.remove('refining')}
+const before=S.sentence.slice();
+openPolish(raw,t=>{S.sentence=t.split(' ');renderBar()},()=>{S.sentence=before.slice();renderBar()});
 }
 function toggleMic(){S.isListening?stopMic():startMic()}
 function startMic(){
@@ -4713,7 +4688,6 @@ let _tt=null;
 function toast(m,d=2600){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');if(_tt)clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),d)}
 function ls(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function setMode(mode){
-if(mode==='aura'&&!S.groqKey){showGroqNudge('Aura Mode');return;}
 const isAura = mode === 'aura';
 document.body.classList.toggle('aura-mode', isAura);
 const btnStd  = document.getElementById('mt-std');
@@ -5349,7 +5323,7 @@ document.getElementById('geo-empty').style.display='none';
 document.getElementById('geo-location-display').style.display='block';
 const coordLabel=pos.coords.latitude.toFixed(3)+'°, '+pos.coords.longitude.toFixed(3)+'°';
 document.getElementById('geo-label-text').textContent=coordLabel;
-fetch(`https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json`)
+fetchT(`https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json`)
 .then(r=>r.json())
 .then(data=>{
 const addr=data.address||{};
@@ -5555,7 +5529,7 @@ let V2_visualScanning=false;
 let V2_cameraStream=null;
 function triggerVisualScan(){
 if(V2_visualScanning)return;
-if(!S.groqKey){showGroqNudge('Visual Scan');return;}
+if(!aiReady()){toast('Camera descriptions need the AI. Pick what you see below.');return;}
 openCameraModal();
 }
 function openCameraModal(){
@@ -5633,7 +5607,7 @@ const b64=await new Promise(res=>{reader.onload=e=>res(e.target.result.split(','
 document.getElementById('visual-status').textContent='AI thinking…';
 const avoidNote=avoid.length?` The person didn't like this last set — give 4 DIFFERENT buttons, not variations of: ${avoid.map(t=>'"'+t+'"').join(', ')}.`:'';
 try{
-const resp=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+const resp=await fetchT('https://api.groq.com/openai/v1/chat/completions',{
 method:'POST',
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
 body:JSON.stringify(groqBody(S.groqVisionModel||GROQ_VISION_FALLBACK,{
@@ -5671,7 +5645,7 @@ haptic(60);
 }catch(err){
 console.error('[Visual Scan]',err);
 document.getElementById('visual-status').textContent='Error';
-toast('⚠️ '+(err.message||'Could not analyze image')+' — showing generic options.',4500);
+toast('⚠️ The camera helper is not available. Pick what you see below.',4500);
 renderAuraBtns('visual-btns',[
 {e:'🔍',t:'What is this?',type:'identity'},
 {e:'🙋',t:'I want that',type:'request'},
@@ -5684,7 +5658,6 @@ document.getElementById('visual-regen-btn').classList.remove('show');
 let V2_ambientActive=false;let V2_ambientBuffer=[];let V2_ambientTimer=null;
 function toggleAmbientListen(){
 if(V2_ambientActive){stopAmbientListen();return;}
-if(!S.groqKey){showGroqNudge('Ambient Listen');return;}
 if(!window.SpeechRecognition&&!window.webkitSpeechRecognition){
 toast('Speech recognition not available in this browser');return;
 }
@@ -5713,18 +5686,19 @@ V2_ambientActive=false;
 if(window._ambientRecog)try{window._ambientRecog.stop()}catch(e){}
 clearTimeout(V2_ambientTimer);
 const btn=document.getElementById('ambient-listen-btn');
-if(btn){btn.classList.remove('active-listen');btn.innerHTML='<span>🔊</span> Start Listening (10-sec buffer)';}
+if(btn){btn.classList.remove('active-listen');btn.innerHTML='<span>🔊</span> Start Listening';}
 const status=document.getElementById('ambient-status');
 if(status){status.textContent='Ready';status.classList.remove('listening');}
 }
 let V2_lastAmbientText='';let V2_lastAmbientBtns=[];
 async function processAmbientText(text,avoid){
-if(!text||text.length<5)return;
+if(!text||text.length<2)return;
 avoid=avoid||[];
+if(!aiReady()){showLocalReplies(text);return;}
 document.getElementById('ambient-status').textContent='AI thinking…';
 const avoidNote=avoid.length?` The person didn't like this last set — give 4 DIFFERENT responses, not variations of: ${avoid.map(t=>'"'+t+'"').join(', ')}.`:'';
 try{
-const resp=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+const resp=await fetchT('https://api.groq.com/openai/v1/chat/completions',{
 method:'POST',
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
 body:JSON.stringify(groqBody(S.groqModel||GROQ_TEXT_FALLBACK,{
@@ -5746,12 +5720,8 @@ haptic(50);
 }catch(err){
 console.error('[Ambient Listen]',err);
 document.getElementById('ambient-status').textContent='Listening';
-toast('⚠️ '+(err.message||'Could not generate replies')+' — showing generic options.',4500);
-renderAuraBtns('ambient-btns',[
-{e:'✅',t:'Yes',type:'choice-btn'},{e:'❌',t:'No',type:'choice-btn'},
-{e:'🤔',t:'Maybe',type:'choice-btn'},{e:'⏳',t:'Give me a moment',type:'choice-btn'}
-]);
-document.getElementById('ambient-regen-btn').classList.remove('show');
+toast('AI is not available, showing ready-made replies.',3500);
+showLocalReplies(text);
 }
 }
 function regenerateAmbient(){
@@ -5767,7 +5737,7 @@ container.innerHTML='';
 items.forEach(item=>{
 const btn=document.createElement('button');
 btn.className='aura-gen-btn '+(item.type||'');
-btn.innerHTML=`<span class="ag-tag">${item.type||'phrase'}</span>${item.e?'<span style="font-size:20px">'+item.e+'</span>':''}<span>${escapeHtml(item.t)}</span>`;
+btn.innerHTML=`${item.type==='choice-btn'?'':'<span class="ag-tag">'+(item.type||'phrase')+'</span>'}${item.e?'<span style="font-size:20px">'+item.e+'</span>':''}<span>${escapeHtml(item.t)}</span>`;
 btn.onclick=()=>{addToSentence(item.t);haptic(38);};
 container.appendChild(btn);
 });
@@ -6102,13 +6072,13 @@ const OB_STEPS=[
 {
 icon:'💬',
 title:'Welcome to jVox',
-body:'Tap any category tile to start building your sentence — words and phrases appear in the bar at the bottom. When you\'re ready, hit Speak and jVox will say it aloud for you.',
+body:'Tap any category tile to start building your sentence. Your words appear in the bar at the top. When you\'re ready, hit Speak and jVox will say it aloud for you.',
 gold:false
 },
 {
 icon:'✨',
-title:'Unlock AI Features',
-body:'Magic Wand and Aura Mode are powered by AI. Add a free Groq API key in Settings (no credit card needed) to enable them.',
+title:'Works Without AI',
+body:'Polish, Look Around, Listen In and Calm Time all work without a key. A free Groq key in Settings adds camera descriptions and extra suggestions.',
 gold:true
 },
 {
@@ -6306,59 +6276,11 @@ function kbSpeak(){
   if(!t){toast('Type something first');return}
   haptic(50);saveHistory(t);speakText(t);
 }
-let _kbWandLastRaw='';let _kbWandRetryCount=0;
-async function kbWand(){
-  const ta=document.getElementById('kb-input');
-  const t=ta.value.trim();
-  if(!t){toast('Type something first');return}
-  if(!S.groqKey){showGroqNudge('Magic Wand');return}
-  ta.disabled=true;haptic(40);
-  const orig=t;
-
-  if(orig!==_kbWandLastRaw){_kbWandRetryCount=0;}
-  _kbWandLastRaw=orig;
-  _kbWandRetryCount++;
-
-  /* Same question → statement → social cycle as the main Magic Wand,
-     so repeated Polish taps behave consistently across both places
-     instead of leaving variety up to the model here but not there. */
-  const WAND_TYPES=['question','statement','social'];
-  const kbWandType=WAND_TYPES[(_kbWandRetryCount-1)%3];
-  const temp=_kbWandRetryCount>1?0.7:0.3;
-
-  const typeInstruction=kbWandType==='question'
-    ?'Phrase the sentence as a QUESTION the user is asking someone else — starting with a word like "Can", "Do", "What", "Where", "Is", "Will", "Could", or "Should". It MUST end with a question mark. Do not phrase it as a statement.'
-    :kbWandType==='statement'
-    ?'Phrase the sentence as a STATEMENT — a declarative sentence describing what the user wants, feels, or is saying (e.g. "I want...", "I feel...", "I need...", "I like..."). Do NOT phrase it as a question and do not end it with a question mark.'
-    :'Phrase the sentence as a SOCIAL INVITATION — asking the other person if they want to do this together (e.g. "Do you want to... with me?", "Want to... together?", "Should we...?", "Let\'s..."). It must be an invitation to share the activity, not a plain statement or a fact-question.';
-
-  const firstPersonNote=kbWandType==='social'
-    ?'The output is still the user speaking for themselves — using "I", "we", "let\'s", or speaking directly to the other person ("do you want to") is fine here. Never use he/she/they/the user in third person.'
-    :'Always written in the first person (I, I\'m, I want, I feel). Never use he/she/they or refer to the user in third person — this is their voice.';
-
-  try{
-    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
-      body:JSON.stringify(groqBody(S.groqModel||GROQ_TEXT_FALLBACK,{messages:[
-        {role:'system',content:`You are an AAC voice assistant. The user is a non-verbal person communicating for themselves. Polish their text into a clear, natural sentence. ${firstPersonNote}
-${typeInstruction}
-Fix grammar, spelling, capitalization along the way. Keep the original meaning and tone. Return ONLY the sentence, no quotes, no explanation.`},
-        {role:'user',content:orig}
-      ],temperature:temp,max_tokens:120}))
-    });
-    if(!r.ok)throw await groqErr(r);
-    const d=await r.json();
-    let ref=d.choices?.[0]?.message?.content?.trim().replace(/^["']|["']$/g,'');
-    if(!ref)throw groqEmptyErr(d);
-    if(kbWandType==='question'&&!ref.endsWith('?'))ref=ref.replace(/[.!]+$/,'')+'?';
-    else if(kbWandType==='statement'&&ref.endsWith('?'))ref=ref.slice(0,-1)+'.';
-    else if(kbWandType==='social'&&!/[.!?]$/.test(ref))ref+='?';
-    ta.value=ref;
-    toast(kbWandType==='question'?'❓ Question version!':kbWandType==='statement'?'💬 Statement version!':'🤝 Social version!');
-    haptic(60);
-  }catch(e){toast('Polish error: '+e.message)}
-  finally{ta.disabled=false}
+function kbWand(){
+const ta=document.getElementById('kb-input');
+const t=ta.value.trim();
+if(!t){toast('Type something first');return}
+openPolish(t,v=>{ta.value=v},()=>{ta.value=t});
 }
 
 /* Pin overlay */
@@ -6438,13 +6360,8 @@ const desc=document.getElementById('sw-desc').value.trim();
 const type=document.getElementById('sw-type').value;
 const context=document.getElementById('sw-context').value.trim();
 const filtered=document.getElementById('sw-filtered').checked;
-if(!S.groqKey){
-showSuggestions(
-  ['How are you?','What do you need?','Are you ready?','What do you think?'],
-  ['That sounds good','I agree','I need a moment','Can you help me?'],
-  ['This is interesting','I understand','Let me think','I like this'],
-  ['What time is it?','Where are we going?','Can I ask you something?','What happens next?']
-);
+if(!aiReady()){
+showReadyMade(S.groqKey?'No internet, so here is a ready-made set.':'Ready-made set. Untick anything you do not want.');
 return;
 }
 const suggestContainer=document.getElementById('sw-suggestions');
@@ -6481,14 +6398,14 @@ Return ONLY a valid JSON object (no markdown, no code blocks, no explanation) wi
 - "i_ask": array of 4-8 first-person questions the user asks (e.g. "Can I have a break?", "Where are we going?")
 
 All items must be plain strings. Make them specific to this situation, natural, and immediately usable.`;
-const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+const r=await fetchT('https://api.groq.com/openai/v1/chat/completions',{
 method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
 body:JSON.stringify(groqBody(S.groqModel||GROQ_TEXT_FALLBACK,{max_tokens:700,temperature:0.6,
 messages:[{role:'user',content:prompt}]}))});
 if(!r.ok)throw await groqErr(r);
 const d=await r.json();
 const text=d.choices?.[0]?.message?.content?.trim();
-if(!text){showSuggestions([],[],[],[]);return}
+if(!text){showReadyMade('The AI sent nothing back, so here is a ready-made set.');return}
 try{
 const json=parseGroqJson(text);
 const theyAsk=(json.they_ask||json.questions||[]).filter(q=>q&&q.trim()).slice(0,8);
@@ -6498,17 +6415,10 @@ const iAsk=(json.i_ask||[]).filter(s=>s&&s.trim()).slice(0,8);
 if(!theyAsk.length&&!iReply.length&&!iSay.length&&!iAsk.length)throw new Error('empty');
 showSuggestions(theyAsk,iReply,iSay,iAsk);
 }catch(e){
-showSuggestions(
-  ['How are you?','What do you need?','Are you ready?','What do you think?'],
-  ['That sounds good','I agree','I need a moment','Can you help me?'],
-  ['This is interesting','I understand','Let me think','I like this'],
-  ['What time is it?','Where are we going?','Can I ask you something?','What happens next?']
-);
-toast('Using default suggestions — tap ↺ Regenerate to try again');
+showReadyMade('The AI answer could not be read, so here is a ready-made set.');
 }
 }catch(e){
-showSuggestions([],[],[],[]);
-toast('Generation error: '+e.message);
+showReadyMade('AI is not available ('+e.message+'). Here is a ready-made set.');
 }
 }
 function showSuggestions(theyAsk=[],iReply=[],iSay=[],iAsk=[]){
@@ -7289,6 +7199,175 @@ function _dwellTick(){
 <script>
 // Never keep listening or recording once the app is out of sight.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(window._ambientRecog)stopAmbientListen();if(V2_AUDIO.recorder)stopRecSlot();});
+</script>
+<div class="ov ov-c" id="ov-polish" onclick="closeOv('ov-polish',event)">
+  <div class="dr-c">
+    <div class="d-hd"><span>✨ Choose how to say it</span><button class="d-cls" onclick="closeOv('ov-polish')" aria-label="Close">✕</button></div>
+    <div id="polish-list"></div>
+    <button class="d-tog" id="polish-ai" style="width:100%;margin:4px 0 8px;display:none">🤖 Ask AI for more ideas</button>
+    <button class="d-cancel" onclick="closeOv('ov-polish')">Keep my words as they are</button>
+  </div>
+</div>
+<button id="undo-chip" type="button">↩️ Undo</button>
+<script>
+/* ── Things that work without AI ───────────────────────────── */
+function aiReady(){return !!S.groqKey&&navigator.onLine!==false}
+
+/* Polish. Narrow, predictable rules only: never add or remove meaning, and never rewrite
+   a sentence that contains "no", "not", "stop" or any other negative. */
+function tidyText(t){
+let s=t.replace(/\s+/g,' ').trim().replace(/\bi\b/g,'I');
+if(!s)return s;
+s=s.charAt(0).toUpperCase()+s.slice(1);
+if(!/[.!?…]$/.test(s))s+=/^(who|what|where|when|why|how|can|could|may|do|does|did|is|are|am|will|would|should)\b/i.test(s)?'?':'.';
+return s;
+}
+function polishChoices(raw){
+const mine=tidyText(raw);
+const out=[{label:'My words',t:mine}];
+const core=mine.replace(/[.!…]+$/,'');
+const negative=/\b(no|not|never|stop|nothing|nobody|dont|cant|wont)\b|n[’']t\b/i.test(core);
+if(negative||/\?$/.test(mine)||/[.!?,]/.test(core))return out;
+let s=core
+.replace(/^(want|need)\b/i,(m,v)=>'I '+v.toLowerCase())
+.replace(/^I (want|need) (go|eat|play|see|watch|drink|read|sleep|walk|swim|swing|draw|sit)\b/i,(m,a,b)=>'I '+a.toLowerCase()+' to '+b.toLowerCase())
+.replace(/\bgo (park|store|school|library|bathroom|car|pool)\b/i,(m,p)=>'go to the '+p.toLowerCase())
+.replace(/\bgo (bed)\b/i,'go to bed')
+.replace(/^I need (bathroom|toilet)$/i,(m,a)=>'I need the '+a.toLowerCase())
+.replace(/^I (happy|sad|tired|hungry|thirsty|scared|angry|mad|sick|excited|done|ready|hot|cold|okay|ok|bored|hurt)$/i,(m,a)=>'I am '+a.toLowerCase());
+const statement=tidyText(s);
+if(statement!==mine)out.push({label:'As a sentence',t:statement});
+let q='',x;
+if(/^I need the (bathroom|toilet)$/i.test(s))q='Can I go to the '+s.split(' ').pop().toLowerCase()+', please?';
+else if(/^I (want|need) help$/i.test(s))q='Can you help me, please?';
+else if(x=s.match(/^I (?:want|need) to (.+)$/i))q='Can I '+x[1]+', please?';
+else if(/^I (want|need) more$/i.test(s))q='Can I have more, please?';
+else if(x=s.match(/^I (?:want|need) ((?:a|an|some|the|my) .+)$/i))q='Can I have '+x[1]+', please?';
+else if(/^I (want|need) (water|juice|milk|food|lunch|dinner|breakfast|medicine)$/i.test(s))q='Can I have '+s.split(' ')[2].toLowerCase()+', please?';
+if(q)out.push({label:'As a polite question',t:q});
+return out;
+}
+let _undoTimer=null;
+function offerUndo(fn){
+const c=document.getElementById('undo-chip');
+c.onclick=()=>{c.classList.remove('show');fn();toast('Put back')};
+c.classList.add('show');clearTimeout(_undoTimer);_undoTimer=setTimeout(()=>c.classList.remove('show'),8000);
+}
+let _polishRun=0;
+function openPolish(raw,apply,restore){
+const run=++_polishRun;
+const list=document.getElementById('polish-list'),ai=document.getElementById('polish-ai');
+list.innerHTML='';
+const add=(label,t)=>{
+const b=document.createElement('button');b.className='d-tog polish-opt';
+const sm=document.createElement('small');sm.textContent=label;
+b.append(sm,document.createTextNode(t));
+b.onclick=()=>{apply(t);closeOv('ov-polish');offerUndo(restore);haptic(50)};
+list.appendChild(b);
+};
+polishChoices(raw).forEach(c=>add(c.label,c.t));
+ai.style.display=aiReady()?'':'none';ai.disabled=false;ai.textContent='🤖 Ask AI for more ideas';
+ai.onclick=async()=>{
+ai.disabled=true;ai.textContent='Thinking…';
+try{
+const r=await fetchT('https://api.groq.com/openai/v1/chat/completions',{
+method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
+body:JSON.stringify(groqBody(S.groqModel||GROQ_TEXT_FALLBACK,{max_tokens:250,temperature:0.4,messages:[
+{role:'system',content:'You help a non-verbal AAC user say their own words. Rewrite the fragments three ways, in the first person: "statement" (a natural sentence), "question" (a polite question), "invite" (asking the other person to join in). Keep the exact meaning. Never remove or add "no", "not" or "stop", and never invent details. Return only JSON: {"statement":"","question":"","invite":""}'},
+{role:'user',content:raw}]}))},12000);
+if(!r.ok)throw await groqErr(r);
+const d=await r.json();const j=parseGroqJson(d.choices?.[0]?.message?.content||'');
+if(run!==_polishRun)return;
+let n=0;
+[['AI sentence',j.statement],['AI question',j.question],['AI invitation',j.invite]].forEach(([l,t])=>{if(typeof t==='string'&&t.trim()){add(l,safeText(t.trim()));n++}});
+if(!n)throw new Error('empty');
+ai.style.display='none';
+}catch(e){
+if(run!==_polishRun)return;
+ai.disabled=false;ai.textContent='🤖 Try AI again';toast('AI is not available. The choices above still work.',3500);
+}
+};
+openOv('ov-polish');
+}
+
+/* Look Around without a camera: pick the kind of thing, then what to say about it. */
+const PICK_THINGS=[
+['🍎','Food',['I want that food','What is that food?','I’m hungry','I don’t like that food']],
+['🥤','Drink',['I want a drink','What is that drink?','I’m thirsty','No drink, thank you']],
+['🧸','Toy',['I want that toy','Can we play?','That is my toy','I’m done playing']],
+['🧑','Person',['Who is that?','Hello','I want to talk to them','I want space']],
+['🐶','Animal',['I see an animal','Can I touch it?','I like it','I’m scared of it']],
+['📖','Book',['I want that book','Read it to me','I like this story','No more reading']],
+['📺','Screen',['Can I watch?','I want that show','Turn it down, please','Turn it off, please']],
+['🌳','Outside',['I want to go outside','Look at that','It is too hot or cold','I want to go inside']],
+['🚗','Car',['I want to go in the car','Where are we going?','Are we there yet?','I want to go home']],
+['🚽','Bathroom',['I need the bathroom','I need help','I need to wash my hands','I’m done']],
+['👕','Clothes',['I want that one','This is uncomfortable','I need help getting dressed','I’m too hot or cold']],
+['🎵','Sound',['I like that sound','It is too loud','Play it again','Please turn it off']]
+];
+function buildPickGrid(){
+const g=document.getElementById('pick-grid');if(!g||g.children.length)return;
+PICK_THINGS.forEach(([e,name,says])=>{
+const b=document.createElement('button');b.type='button';b.innerHTML='<i>'+e+'</i><b>'+name+'</b>';
+b.onclick=()=>{
+g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+document.getElementById('visual-preview').style.display='none';
+document.getElementById('visual-regen-btn').classList.remove('show');
+renderAuraBtns('visual-btns',says.map(t=>({e,t,type:'phrase'})));haptic(30);
+};
+g.appendChild(b);
+});
+}
+function refreshAuraAI(){
+buildPickGrid();
+const scan=document.getElementById('visual-scan-btn');if(scan)scan.style.display=aiReady()?'':'none';
+}
+window.addEventListener('online',refreshAuraAI);window.addEventListener('offline',refreshAuraAI);
+refreshAuraAI();
+
+/* Listen In without AI: simple matching on what was heard. */
+function quickReply(t){addToSentence(t);haptic(38)}
+function localReplies(text){
+const t=text.toLowerCase();let P={};try{P=loadPersonalInfo()||{}}catch(e){}
+if(/how are you|how do you feel|are you (ok|okay|alright)/.test(t))return['I’m good','I’m not good','I’m tired','How are you?'];
+if(/your name|who are you/.test(t))return[P.name?'My name is '+P.name:'I can show you my name','What is your name?','Nice to meet you','Please be patient with me'];
+if(/how old/.test(t))return[P.age?'I am '+P.age:'I would rather not say','How old are you?','I need help','Please wait'];
+if(/hurt|pain|sore/.test(t))return['Yes, it hurts','No, I’m okay','It hurts here','I need help'];
+if(/thirsty|drink|water|juice|milk/.test(t))return['Yes, please','No, thank you','I want water','I want something else'];
+if(/hungry|\beat\b|food|breakfast|lunch|dinner|snack/.test(t))return['Yes, I’m hungry','No, thank you','I want something else','Later, please'];
+if(/\bbye\b|see you|good night|goodnight/.test(t))return['Goodbye','See you later','Not yet','Thank you'];
+if(/\b(hello|hi|hey)\b|good morning|good afternoon/.test(t))return['Hello','How are you?','Good to see you','I want space'];
+if(/^\s*where\b/.test(t))return['I don’t know','Over there','At home','Can you show me?'];
+if(/do you|would you|can you|will you|are you|should we|let’s|let's/.test(t))return['Yes, please','No, thank you','Not yet','I need help'];
+return['Can you say that again?','I need a moment','I like that','I don’t like that'];
+}
+function showLocalReplies(text){
+const s=document.getElementById('ambient-status');if(s)s.textContent=V2_ambientActive?'Listening':'Ready';
+renderAuraBtns('ambient-btns',localReplies(text).map(t=>({e:'💬',t,type:'choice-btn'})));
+document.getElementById('ambient-regen-btn').classList.remove('show');
+}
+
+/* Ready-made situation sets: [they say, I reply, I say, I ask] */
+const SITUATION_PACKS=[
+[/doctor|dentist|clinic|hospital|nurse|medical|check ?up/,['How are you feeling?','Where does it hurt?','Can you open your mouth?','Hold still, please'],['I feel sick','It hurts here','Okay','No, not yet'],['I’m scared','I need a break','Please tell me first','That hurts'],['Will it hurt?','What are you doing?','Can someone stay with me?','Are we almost done?']],
+[/school|class|teacher|lesson/,['How are you today?','Are you ready?','Do you need help?','What did you do?'],['I’m ready','I’m not ready','Yes, please','I did it'],['I need help','I need a break','I finished','It is too loud'],['What do we do next?','Can I go to the bathroom?','Can I sit here?','When is lunch?']],
+[/restaurant|cafe|order|diner|pizza/,['What would you like?','Anything to drink?','Is everything okay?','Would you like more?'],['I want this one','Water, please','It is good','No, thank you'],['I’m hungry','I’m full','I don’t like this','I need a napkin'],['Can I see the menu?','Where is the bathroom?','When is the food coming?','Can we go home?']],
+[/store|shop|grocery|mall|market/,['Do you want this?','Can you help me find it?','Are you ready to pay?','Stay close to me'],['Yes, please','No, thank you','I’m ready','Okay'],['I want that','It is too loud','I need a break','I want to go home'],['Can I have this?','Where are we going next?','How much is it?','Can I carry it?']],
+[/park|playground|pool|play date|playdate/,['Do you want to play?','Can I join you?','Is it your turn?','Time to go soon'],['Yes!','No, thank you','It is my turn','Five more minutes'],['I like this','I’m tired','I’m thirsty','I want to swing'],['Can I play too?','Will you push me?','Can we stay?','What is your name?']],
+[/therap|counsel|speech/,['How was your week?','Can you show me?','Do you want to try?','How do you feel?'],['It was good','It was hard','I will try','Not right now'],['I feel upset','I need a break','I did it','I need more time'],['Can we do that again?','What is next?','How much longer?','Can I choose?']],
+[/hair|barber|salon/,['Are you ready?','Can you hold still?','Is this too short?','Almost done'],['I’m ready','Wait, please','It is okay','No, stop please'],['It is too loud','That tickles','I’m scared','I need a break'],['What is that?','Can you go slowly?','Are we done?','Can I see?']],
+[/car|bus|trip|travel|plane|airport|ride/,['Are you buckled in?','Do you need to stop?','Are you comfortable?','We are almost there'],['Yes','No','I’m okay','I need help'],['I need the bathroom','I’m hungry','I feel sick','It is too loud'],['Where are we going?','How much longer?','Can I have music?','Are we there?']],
+[/family|friend|grand|party|visit|birthday|church/,['How have you been?','Give me a hug?','Do you want to sit with us?','Are you having fun?'],['I’m good','No hug, thank you','Yes, please','I’m having fun'],['I’m happy to see you','I need quiet time','I’m tired','I want to show you something'],['How are you?','Can I sit with you?','Can we play?','When are we leaving?']],
+[/./,['How are you?','What do you need?','Are you ready?','What do you think?'],['Yes','No','I need a moment','Can you help me?'],['I understand','I don’t understand','I need a break','I like this'],['What is happening?','Where are we going?','Can I ask you something?','What happens next?']]
+];
+function showReadyMade(note){
+const v=id=>(document.getElementById(id)||{}).value||'';
+const find=s=>SITUATION_PACKS.slice(0,-1).find(p=>p[0].test(s.toLowerCase()));
+const p=find(v('sw-title'))||find(v('sw-desc')+' '+v('sw-context'))||SITUATION_PACKS[SITUATION_PACKS.length-1];
+showSuggestions(p[1],p[2],p[3],p[4]);
+const n=document.createElement('div');n.className='ready-note';n.textContent=note;
+document.getElementById('sw-suggestions').prepend(n);
+}
 </script>
 </body>
 </html>
