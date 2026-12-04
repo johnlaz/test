@@ -2316,8 +2316,13 @@ body.theme-story #exp-child.on,body.theme-story #exp-adult.on{background:#2851b8
 #qstrip{display:none;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 10px;flex-shrink:0;background:var(--bg2)}
 body.has-qstrip #qstrip{display:grid}
 #qstrip button{min-height:50px;border-radius:12px;border:1.5px solid var(--border2);background:var(--bg3);color:var(--txt);font:800 14px inherit;font-family:inherit;cursor:pointer}
-#live-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top));z-index:10000;display:none;background:#c62828;color:#fff;font-weight:800;font-size:12.5px;padding:5px 14px;border-radius:20px;pointer-events:none;white-space:nowrap}
+#live-slot{flex:1;min-width:8px;display:flex;justify-content:center;align-items:center;overflow:hidden;container-type:inline-size}
+#live-pill{display:none;max-width:100%;background:#c62828;color:#fff;font-weight:800;font-size:12px;line-height:1.2;padding:6px 8px;border-radius:20px;white-space:nowrap;overflow:hidden;box-sizing:border-box}
 #live-pill.show{display:block}
+@container (max-width:84px){#live-pill b{display:none}}
+#visual-scan-btn.blocked{opacity:.6}
+#pick-toggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin:8px 0;border-radius:12px;border:1.5px solid var(--border);background:var(--bg3);color:var(--txt);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#pick-toggle[aria-expanded="true"] span{transform:rotate(180deg)}
 #vbar .vb{flex:1 1 0;min-width:0}
 body.aura-mode #vbar .vb{white-space:normal;line-height:1.2;padding-left:2px;padding-right:2px;font-size:12px;overflow:visible}
 #ov-set .dr{padding-bottom:0!important}
@@ -2611,7 +2616,7 @@ body.kiosk-active #hdr .hdr-icon{display:block!important}
       <div class="hdr-icon" onclick="attemptKioskUnlock()" style="cursor:pointer;"><img id="hdr-img" src="" alt=""></div>
 
     </div>
-    <div style="flex:1;min-width:8px"></div>
+    <div id="live-slot"><div id="live-pill" role="status"></div></div>
     <div class="hdr-right">
       <div id="mode-toggle" onclick="toggleMode()" style="cursor:pointer" role="button" aria-label="Toggle mode">
         <button class="mt-btn" id="mt-std" onclick="event.stopPropagation();setMode('standard')">Standard</button>
@@ -2676,16 +2681,20 @@ body.kiosk-active #hdr .hdr-icon{display:block!important}
           <button class="aura-trigger-btn" id="visual-scan-btn" onclick="triggerVisualScan()">
             <span>📸</span> Scan Scene with Camera
           </button>
+          <div class="ready-note" id="scan-note" role="status" hidden></div>
           <div id="visual-preview" class="aura-preview" style="display:none">
             <strong>Scene Detected</strong>
             <span id="visual-preview-text">—</span>
           </div>
-          <div class="pick-title">Pick what you see</div>
-          <div class="pick-grid" id="pick-grid"></div>
           <div class="aura-btns-grid" id="visual-btns"></div>
           <button class="aura-regen-btn" id="visual-regen-btn" onclick="regenerateVisual()">
             <span>🔄</span> Not quite right — new options
           </button>
+          <button type="button" id="pick-toggle" aria-expanded="false" aria-controls="pick-box" onclick="togglePick()">Pick what you see <span aria-hidden="true">▾</span></button>
+          <div id="pick-box" hidden>
+            <div class="pick-grid" id="pick-grid"></div>
+            <div class="aura-btns-grid" id="pick-btns"></div>
+          </div>
         </div>
       </div>
 
@@ -5606,7 +5615,8 @@ let V2_visualScanning=false;
 let V2_cameraStream=null;
 function triggerVisualScan(){
 if(V2_visualScanning)return;
-if(!aiReady()){toast('Camera descriptions need the AI. Pick what you see below.');return;}
+const why=cameraBlock();
+if(why){refreshAuraAI();toast(why,4000);return;}
 openCameraModal();
 }
 function openCameraModal(){
@@ -5723,7 +5733,8 @@ haptic(60);
 }catch(err){
 console.error('[Visual Scan]',err);
 document.getElementById('visual-status').textContent='Error';
-toast('⚠️ The camera helper is not available. Pick what you see below.',4500);
+toast('⚠️ The camera helper is not available. You can pick what you see below.',4500);
+showPick(true);
 renderAuraBtns('visual-btns',[
 {e:'🔍',t:'What is this?',type:'identity'},
 {e:'🙋',t:'I want that',type:'request'},
@@ -5782,7 +5793,7 @@ method:'POST',
 headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.groqKey},
 body:JSON.stringify(groqBody(S.groqModel||GROQ_TEXT_FALLBACK,{
 max_tokens:200,temperature:avoid.length?0.9:0.6,
-messages:[{role:'user',content:`You are an AAC communication assistant. A non-verbal person heard someone say: "${text}". Generate 4 short first-person response options they could use to reply, tailored specifically to what was said (not a generic yes/no set unless the statement is genuinely a yes/no question). All responses must be in the first person — the user IS speaking these words.${avoidNote} Return JSON only, no markdown: {"buttons":[{"text":"response 1"},{"text":"response 2"},{"text":"response 3"},{"text":"response 4"}]}`}]
+messages:[{role:'user',content:`You are an AAC communication assistant. A non-verbal person heard someone say: "${text}". Generate 4 short first-person response options they could use to reply, tailored specifically to what was said (not a generic yes/no set unless the statement is genuinely a yes/no question). All responses must be in the first person — the user IS speaking these words. Buttons for "Yes", "No", "I don't know" and "Wait" are already on screen, so every response must say something more than those.${avoidNote} Return JSON only, no markdown: {"buttons":[{"text":"response 1"},{"text":"response 2"},{"text":"response 3"},{"text":"response 4"}]}`}]
 }))
 });
 if(!resp.ok)throw await groqErr(resp);
@@ -5790,7 +5801,8 @@ const data=await resp.json();
 const content=data.choices?.[0]?.message?.content||'';
 if(!content)throw groqEmptyErr(data);
 const parsed=parseGroqJson(content);
-if(!parsed.buttons||!parsed.buttons.length)throw new Error('Empty buttons');
+parsed.buttons=(parsed.buttons||[]).filter(b=>b&&typeof b.text==='string'&&b.text.trim()&&!IN_QUICK_ROW.test(b.text.trim()));
+if(!parsed.buttons.length)throw new Error('Empty buttons');
 document.getElementById('ambient-status').textContent='Listening';
 V2_lastAmbientBtns=parsed.buttons.map(b=>b.text);
 renderAuraBtns('ambient-btns',parsed.buttons.map((b,i)=>({e:['👍','👋','💬','🤔'][i]||'💬',t:b.text,type:'choice-btn'})));
@@ -7216,7 +7228,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(
     <button class="d-cancel" type="button" onclick="cancelHold()">Cancel</button>
   </div>
 </div>
-<div id="live-pill" role="status"></div>
 <button id="undo-chip" type="button">↩️ Undo</button>
 <script>
 /* ── Things that work without AI ───────────────────────────── */
@@ -7326,16 +7337,30 @@ PICK_THINGS.forEach(([e,name,says])=>{
 const b=document.createElement('button');b.type='button';b.innerHTML='<i>'+e+'</i><b>'+name+'</b>';
 b.onclick=()=>{
 g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-document.getElementById('visual-preview').style.display='none';
-document.getElementById('visual-regen-btn').classList.remove('show');
-renderAuraBtns('visual-btns',says.map(t=>({e,t,type:'phrase'})));haptic(30);
+renderAuraBtns('pick-btns',says.map(t=>({e,t,type:'phrase'})));haptic(30);
 };
 g.appendChild(b);
 });
 }
+function cameraBlock(){
+if(typeof SAFE!=='undefined'&&!SAFE.camera)return'The camera is turned off in Settings, under Safety.';
+if(!S.groqKey)return'Camera descriptions need an AI key. A grown-up can add one in Settings, under AI.';
+if(navigator.onLine===false)return'Camera descriptions need the internet.';
+return'';
+}
+/* The picker is the backup: closed while the camera works, open when it can't, unless someone has chosen. */
+let _pickChoice=null;
+function showPick(open){
+document.getElementById('pick-box').hidden=!open;
+document.getElementById('pick-toggle').setAttribute('aria-expanded',open);
+}
+function togglePick(){_pickChoice=document.getElementById('pick-box').hidden;showPick(_pickChoice);haptic(25)}
 function refreshAuraAI(){
 buildPickGrid();
-const scan=document.getElementById('visual-scan-btn');if(scan)scan.style.display=aiReady()&&(typeof SAFE==='undefined'||SAFE.camera)?'':'none';
+const why=cameraBlock(),note=document.getElementById('scan-note');
+note.textContent=why;note.hidden=!why;
+document.getElementById('visual-scan-btn').classList.toggle('blocked',!!why);
+showPick(_pickChoice===null?!!why:_pickChoice);
 }
 window.addEventListener('online',refreshAuraAI);window.addEventListener('offline',refreshAuraAI);
 refreshAuraAI();
@@ -7346,16 +7371,18 @@ function localReplies(text){
 const t=text.toLowerCase();let P={};try{P=loadPersonalInfo()||{}}catch(e){}
 if(/how are you|how do you feel|are you (ok|okay|alright)/.test(t))return['I’m good','I’m not good','I’m tired','How are you?'];
 if(/your name|who are you/.test(t))return[P.name?'My name is '+P.name:'I can show you my name','What is your name?','Nice to meet you','Please be patient with me'];
-if(/how old/.test(t))return[P.ageNum?'I am '+P.ageNum+' years old':'I would rather not say','How old are you?','I need help','Please wait'];
-if(/hurt|pain|sore/.test(t))return['Yes, it hurts','No, I’m okay','It hurts here','I need help'];
-if(/thirsty|drink|water|juice|milk/.test(t))return['Yes, please','No, thank you','I want water','I want something else'];
-if(/hungry|\beat\b|food|breakfast|lunch|dinner|snack/.test(t))return['Yes, I’m hungry','No, thank you','I want something else','Later, please'];
+if(/how old/.test(t))return[P.ageNum?'I am '+P.ageNum+' years old':'I would rather not say','How old are you?','I need help','Can you say that again?'];
+if(/hurt|pain|sore/.test(t))return['It hurts a lot','It hurts a little','It hurts here','I need help'];
+if(/thirsty|drink|water|juice|milk/.test(t))return['I want water','I want something else','Not right now','I’m thirsty'];
+if(/hungry|\beat\b|food|breakfast|lunch|dinner|snack/.test(t))return['I’m hungry','I’m full','I want something else','Later, please'];
 if(/\bbye\b|see you|good night|goodnight/.test(t))return['Goodbye','See you later','Not yet','Thank you'];
 if(/\b(hello|hi|hey)\b|good morning|good afternoon/.test(t))return['Hello','How are you?','Good to see you','I want space'];
-if(/^\s*where\b/.test(t))return['I don’t know','Over there','At home','Can you show me?'];
-if(/do you|would you|can you|will you|are you|should we|let’s|let's/.test(t))return['Yes, please','No, thank you','Not yet','I need help'];
-return['Can you say that again?','I need a moment','I like that','I don’t like that'];
+if(/^\s*where\b/.test(t))return['Over there','At home','Can you show me?','Come with me'];
+if(/do you|would you|can you|will you|are you|should we|let’s|let's/.test(t))return['Not yet','Maybe later','I need help','Can you tell me more?'];
+return['Can you say that again?','Can you tell me more?','I like that','I don’t like that'];
 }
+/* Yes, No, I don't know and Wait are always on screen above these. */
+const IN_QUICK_ROW=/^(yes|no|i don[’']?t know|i do not know|wait)([ ,]+(please|thank you|thanks))?[.!]?$/i;
 function showLocalReplies(text){
 const s=document.getElementById('ambient-status');if(s)s.textContent=V2_ambientActive?'Listening':'Ready';
 renderAuraBtns('ambient-btns',localReplies(text).map(t=>({e:'💬',t,type:'choice-btn'})));
@@ -7428,6 +7455,7 @@ const SAFE={camera:true,mic:true,location:false};
 try{Object.assign(SAFE,JSON.parse(localStorage.getItem('jvox-allow')||'{}'))}catch(e){}
 function allowed(k){if(SAFE[k])return true;toast((k==='mic'?'The microphone':'The camera')+' is turned off in Settings, under Safety.',3500);return false}
 function syncSafetyBtns(){
+refreshAuraAI();
 syncAwakeBtn();
 syncClipBtns();
 Object.keys(SAFE).forEach(k=>{const b=document.getElementById('s-allow-'+k);if(b){b.classList.toggle('on',!!SAFE[k]);b.textContent=SAFE[k]?'On':'Off';b.setAttribute('aria-pressed',!!SAFE[k])}});
@@ -7450,10 +7478,14 @@ V2_GEO.locKey='geo-ctx-manual';
 applyGeoContext(localStorage.getItem('geo-ctx-manual')||'Home');
 }
 function livePill(){
-const on=[];
-if(window.V2_cameraStream||(typeof V2_cameraStream!=='undefined'&&V2_cameraStream))on.push('📷 Camera on');
-if(V2_ambientActive||S.isListening||V2_AUDIO.recorder)on.push('🎙 Mic on');
-const p=document.getElementById('live-pill');p.textContent=on.join('  ');p.classList.toggle('show',!!on.length);
+const cam=!!(typeof V2_cameraStream!=='undefined'&&V2_cameraStream),mic=!!(V2_ambientActive||S.isListening||V2_AUDIO.recorder);
+const p=document.getElementById('live-pill'),key=''+cam+mic;
+if(p.dataset.key!==key){
+p.dataset.key=key;p.classList.toggle('show',cam||mic);
+const what=cam&&mic?'Camera and mic on':cam?'Camera on':'Mic on';
+p.innerHTML=(cam?'📷':'')+(mic?'🎙':'')+'<b> '+(cam&&mic?'On':what)+'</b>';
+p.setAttribute('aria-label',what);p.title=what;
+}
 if(isSpeaking()&&!clipPlaying()&&window.speechSynthesis&&!speechSynthesis.speaking&&!speechSynthesis.pending&&Date.now()-_speakStarted>1500){if(++_quietTicks>2){document.getElementById('sb').classList.remove('speaking');syncSpeakBtn()}}else _quietTicks=0;
 }
 setInterval(livePill,500);
