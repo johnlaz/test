@@ -5,13 +5,26 @@
  */
 
 // TEST COPY: johnlaz.github.io is shared by other apps, so only ever touch jvox-test caches
-const CACHE_NAME = 'jvox-test-v5.7-safe1';
+const CACHE_NAME = 'jvox-test-v5.7-lean1';
+
+// Recorded phrases live in their own cache so app updates never throw them away
+const CLIP_CACHE = 'jvoxtest-clips';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './assets/jvox_summary.mp3',
   './manifest.json',
+  './assets/app-icon.jpg',
+  './assets/jvox_summary.mp3',
+  './voices/index.json',
+  './fonts/atkinson-400.woff2',
+  './fonts/atkinson-700.woff2',
+  './fonts/fredoka-500.woff2',
+  './fonts/fredoka-600.woff2',
+  './fonts/fredoka-700.woff2',
+  './fonts/playfair-400.woff2',
+  './fonts/playfair-600.woff2',
+  './fonts/playfair-700.woff2',
   './icon-48.png',
   './icon-72.png',
   './icon-96.png',
@@ -20,13 +33,6 @@ const PRECACHE_URLS = [
   './icon-256.png',
   './icon-384.png',
   './icon-512.png',
-  
-  './screenshot-splash.jpg',
-  './screenshot-categories.jpg',
-  './screenshot-wordbuilder.jpg',
-  './screenshot-aura.jpg',
-  './screenshot-regulate.jpg',
-  './screenshot-wide.jpg',
 ];
 
 // Allow the app to trigger immediate activation (e.g. "Update available" prompt)
@@ -40,8 +46,9 @@ self.addEventListener('message', event => {
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
+      // 'reload' skips the browser's own cache so a new version is really new
+      .then(cache => cache.addAll(PRECACHE_URLS.map(u => new Request(u, { cache: 'reload' }))))
+      // No skipWaiting: an update must never reload the app in the middle of a conversation
   );
 });
 
@@ -64,16 +71,8 @@ self.addEventListener('fetch', event => {
     url.hostname === 'nominatim.openstreetmap.org'
   ) return;
 
-  // Network-first + cache for Google Fonts
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(cache =>
-        cache.match(event.request).then(cached => {
-          const net = fetch(event.request).then(r => { if (r.ok) cache.put(event.request, r.clone()); return r; });
-          return cached || net;
-        })
-      )
-    );
+  if (url.pathname.includes('/voices/') && url.pathname.endsWith('.mp3')) {
+    event.respondWith(serveClip(event.request));
     return;
   }
 
@@ -94,3 +93,28 @@ self.addEventListener('fetch', event => {
     })
   );
 });
+
+// Audio players often ask for part of a file, so answer ranges from the stored copy
+async function serveClip(request) {
+  const cache = await caches.open(CLIP_CACHE);
+  let full = await cache.match(request.url);
+  if (!full) {
+    try { full = await fetch(request.url); } catch (e) { return Response.error(); }
+    if (full.status !== 200) return full;
+    await cache.put(request.url, full.clone());
+  }
+  const range = /bytes=(\d+)-(\d*)/.exec(request.headers.get('range') || '');
+  if (!range) return full;
+  const data = await full.arrayBuffer();
+  const start = Number(range[1]);
+  const end = range[2] ? Math.min(Number(range[2]), data.byteLength - 1) : data.byteLength - 1;
+  return new Response(data.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': 'audio/mpeg',
+      'Content-Range': 'bytes ' + start + '-' + end + '/' + data.byteLength,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes'
+    }
+  });
+}
