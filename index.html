@@ -2264,6 +2264,16 @@ body.theme-laz .sbt[class*="fk-"]{background:color-mix(in srgb,var(--fk) 22%,#1c
   #hdr .hdr-right{gap:6px}
   #ambient-body .quick-row{gap:7px}
 }
+/* Find Words I Hear */
+#wb-listen{width:100%;border:0;margin-top:18px;min-height:64px;text-align:left;font-family:inherit;background:linear-gradient(135deg,#0f766e,#115e59)}
+#wb-listen.blocked{opacity:.65}
+#wb-listen .tb-sub{font-size:12.5px;opacity:.95}
+#wb-bar{position:sticky;top:-14px;z-index:20;display:flex;align-items:center;gap:10px;margin:-14px -14px 0;padding:8px 14px;background:#b3261e;color:#fff;font-weight:700;font-size:14px;line-height:1.3}
+#wb-bar[hidden]{display:none}
+#wb-heard{flex:1;min-width:0;overflow-wrap:anywhere}
+#wb-bar button{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#fff;color:#8c1d18;font:800 14px inherit;font-family:inherit;cursor:pointer}
+#vs .sbt.pulsing,#vs .scene-pill.pulsing{outline:4px solid #f08c00;outline-offset:1px}
+#vs .sbt{scroll-margin-top:60px}
 /* Never cut off a phrase (names, phone numbers) */
 .pbt .pt,body.comfortable .pbt .pt,body.compact .pbt .pt{display:block;-webkit-line-clamp:unset;overflow:visible}
 .nw{white-space:nowrap}
@@ -2637,7 +2647,6 @@ body.kiosk-active #hdr .hdr-icon{display:block!important}
       <div id="hdr-menu-wrap" style="position:relative;">
       <button class="ibtn" id="hdr-menu-btn" onclick="toggleHdrMenu()" aria-label="More"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
       <div id="hdr-menu" class="hdr-menu" role="menu" aria-hidden="true">
-        <button class="hm-item" id="hm-mic" onclick="hmAct('mic')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M19 11a7 7 0 01-14 0"/><path d="M12 18v3"/></svg><span>Voice Input</span></button>
         <button class="hm-item" onclick="hmAct('kb')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M6 10h.01"/><path d="M10 10h.01"/><path d="M14 10h.01"/><path d="M18 10h.01"/><path d="M6 14h.01"/><path d="M18 14h.01"/><path d="M9 14h6"/></svg><span>Keyboard</span></button>
         <button class="hm-item" onclick="hmAct('pin')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v7"/><path d="M8 9h8l-1 5H9z"/><path d="M12 14v8"/></svg><span>Pinned &amp; Recent</span></button>
         <button class="hm-item" onclick="toggleKioskMode()" id="hm-kiosk"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><span id="hm-kiosk-label">Kiosk Mode</span></button>
@@ -2896,7 +2905,7 @@ body.kiosk-active #hdr .hdr-icon{display:block!important}
 
     <h3 class="set-grp">Safety</h3>
     <div class="d-sec"><div class="d-row"><span style="flex:1"><strong>📷 Camera</strong><span class="set-note" style="display:block">Used by Look Around scanning.</span></span><button class="d-tog" type="button" id="s-allow-camera" onclick="flipAllow('camera')">Off</button></div></div>
-    <div class="d-sec"><div class="d-row"><span style="flex:1"><strong>🎙 Microphone</strong><span class="set-note" style="display:block">Used by Listen In, Voice Input and My Sounds recording.</span></span><button class="d-tog" type="button" id="s-allow-mic" onclick="flipAllow('mic')">Off</button></div></div>
+    <div class="d-sec"><div class="d-row"><span style="flex:1"><strong>🎙 Microphone</strong><span class="set-note" style="display:block">Used by Listen In, Find Words I Hear and My Sounds recording.</span></span><button class="d-tog" type="button" id="s-allow-mic" onclick="flipAllow('mic')">Off</button></div></div>
     <div class="d-sec"><div class="d-row"><span style="flex:1"><strong>📍 Location</strong><span class="set-note" style="display:block">Used by Where I Am. When on, your position is looked up on OpenStreetMap.</span></span><button class="d-tog" type="button" id="s-allow-location" onclick="flipAllow('location')">Off</button></div></div>
     <div class="set-note">Kiosk Mode is in the ••• menu. Hold the jVox icon to leave it.</div>
 
@@ -3847,6 +3856,8 @@ document.getElementById('vs').style.display=v==='syms'?'block':'none';
 const va=document.getElementById('va');if(va)va.classList.toggle('active',v==='aura');
 const vr=document.getElementById('vr');if(vr)vr.classList.toggle('active',v==='reg');
 if(v!=='aura'&&window._ambientRecog)stopAmbientListen();
+if(v!=='syms'&&S.isListening)stopMic();
+if(v==='syms'){_wbErr='';wbUI()}
 document.getElementById('vb-c').classList.toggle('on',v==='cats'||v==='phrases');
 document.getElementById('vb-s').classList.toggle('on',v==='syms');
 const vba=document.getElementById('vb-aura');if(vba)vba.classList.toggle('on',v==='aura');
@@ -3987,13 +3998,14 @@ const sceneKeys=Object.keys(S.scenes);
 if(!S.scenes[S.curScene])S.curScene=sceneKeys[0]||'home';
 const sc=S.scenes[S.curScene]||[];
 document.getElementById('vs').innerHTML=`
+<div id="wb-bar" hidden><span aria-hidden="true">🎙</span><span id="wb-heard" role="status"></span><button type="button" onclick="stopMic()">Stop</button></div>
 <div style="padding:10px 10px 0">
 <div class="ss-title">My Places</div>
 <div class="scene-mgr" id="scene-pills">
 ${sceneKeys.map(k=>`
 <div class="scene-del-wrap">
 <button class="scene-del-x" onclick="editScene('${k}')">✏️</button>
-<button class="scene-pill ${S.curScene===k?'on':''}" onclick="setScene('${k}')">${k.charAt(0).toUpperCase()+k.slice(1)}</button>
+<button class="scene-pill ${S.curScene===k?'on':''}" data-scene="${esc(k)}" onclick="setScene('${k}')">${k.charAt(0).toUpperCase()+k.slice(1)}</button>
 </div>`).join('')}
 <button class="scene-add-btn" onclick="addScene()">➕ New Scene</button>
 </div>
@@ -4020,7 +4032,13 @@ ${S.coreSym.map((s,i)=>`
 <span>➕</span><span>Add Symbol</span>
 </button>
 </div>
+<button type="button" id="wb-listen" class="tool-banner" onclick="toggleMic()">
+  <span class="tb-icon" aria-hidden="true">🎙</span>
+  <span class="tb-body"><span class="tb-title"></span><span class="tb-sub"></span></span>
+  <span class="tb-arrow" aria-hidden="true">›</span>
+</button>
 </div>`;
+wbPaint();wbUI();
 }
 function setScene(sc){S.curScene=sc;renderSyms()}
 function esc(s){return s.replace(/'/g,'&#39;').replace(/"/g,'&quot;')}
@@ -4393,27 +4411,103 @@ const raw=getTxt();if(!raw){toast('Add some words first!');return}
 const before=S.sentence.slice();
 openPolish(raw,t=>{S.sentence=t.split(' ');renderBar()},()=>{S.sentence=before.slice();renderBar()});
 }
+/* ── Find Words I Hear (Word Builder) ── */
 function toggleMic(){S.isListening?stopMic():startMic()}
-function startMic(){
-if(!allowed('mic'))return;
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){toast('Mic not supported');return}
-S.rec=new SR();S.rec.continuous=true;S.rec.interimResults=false;S.rec.lang='en-US';
-S.rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.toLowerCase();hlKw(t)};
-S.rec.onerror=()=>stopMic();S.rec.onend=()=>{if(S.isListening)S.rec.start()};
-S.rec.start();S.isListening=true;document.body.classList.add('mic-on');
-toast('🎤 Listening');haptic(50);
+let _hear=null,_hearTimer=null,_wbErr='',_wbFast=0;
+const WB_IGNORE=['the','a','an','and','um','uh'];
+const WB_WEAK=WB_IGNORE.concat(['to','of','is','are','am','was','be','it','that','this','so','oh']);
+function wbSR(){return window.SpeechRecognition||window.webkitSpeechRecognition}
+function wbWords(t){return String(t||'').toLowerCase().replace(/’/g,"'").replace(/[^\p{L}\p{N}' ]+/gu,' ').split(/\s+/).filter(Boolean)}
+/* A word plus its simple endings: eats, eating, wanted, babies */
+function wbForms(w){
+const f=[w],add=x=>{if(x.length>=3||x==='go'||x==='do')f.push(x)};
+const cut=n=>{const x=w.slice(0,-n);add(x);add(x+'e');if(/([b-df-hj-np-tv-z])\1$/.test(x))add(x.slice(0,-1))};
+if(w.length>=4&&w.endsWith('ing'))cut(3);
+if(w.length>=5&&w.endsWith('ed'))cut(2);
+if(w.length>=5&&w.endsWith('ies'))add(w.slice(0,-3)+'y');
+if(w.length>=5&&/(s|x|ch|sh|o)es$/.test(w))add(w.slice(0,-2));
+if(w.length>=4&&w.endsWith('s')&&!w.endsWith('ss'))add(w.slice(0,-1));
+if(w==='goes')add('go');
+return f;
 }
-function stopMic(){
-if(S.rec){S.rec.stop();S.rec=null}S.isListening=false;document.body.classList.remove('mic-on');
-document.querySelectorAll('.pulsing').forEach(b=>b.classList.remove('pulsing'));toast('Mic off');
+function wbSame(a,b){const f=wbForms(b);return wbForms(a).some(x=>f.includes(x))}
+/* Whole words only: "the" never lights "mother" */
+function wbMatch(sym,heard){
+return [sym.w,sym.l].some(p=>{
+const t=wbWords(p);if(!t.length)return false;
+if(t.length===1)return !WB_IGNORE.includes(t[0])&&heard.some(h=>wbSame(h,t[0]));
+if(heard.some((_,i)=>t.every((x,j)=>heard[i+j]!==undefined&&wbSame(heard[i+j],x))))return true;
+return t.some(x=>x!=='i'&&!WB_WEAK.includes(x)&&heard.some(h=>wbSame(h,x)));
+});
+}
+function wbWhy(){
+if(!SAFE.mic)return 'The microphone is turned off in Settings, under Safety.';
+if(!wbSR())return 'This browser can’t listen for words.';
+if(_wbErr)return _wbErr;
+if(navigator.onLine===false)return 'You’re offline, so listening may not work.';
+return '';
+}
+function wbUI(){
+const bar=document.getElementById('wb-bar'),btn=document.getElementById('wb-listen');if(!bar||!btn)return;
+const on=!!S.isListening,why=on?'':wbWhy();
+bar.hidden=!on;
+document.getElementById('wb-heard').textContent=_hear?'Heard: “'+_hear.text+'”'+(_hear.found?'':' (no matching words)'):'Listening for words…';
+btn.querySelector('.tb-title').textContent=on?'Stop Listening':'Find Words I Hear';
+btn.querySelector('.tb-sub').textContent=why||(on?'Tap to turn the microphone off':'Say a word and see where it lives');
+btn.classList.toggle('blocked',!SAFE.mic||!wbSR());
+btn.setAttribute('aria-pressed',on);
+}
+function wbPaint(){
+document.querySelectorAll('.pulsing').forEach(b=>b.classList.remove('pulsing'));
+if(!S.isListening||!_hear||Date.now()>_hear.until)return 0;
+const heard=_hear.words;let n=0;
+const light=(grid,list)=>{const el=document.querySelectorAll('#'+grid+' .sbt');(list||[]).forEach((sym,i)=>{if(el[i]&&wbMatch(sym,heard)){el[i].classList.add('pulsing');n++}})};
+light('scene-sym-grid',S.scenes[S.curScene]);light('core-sym-grid',S.coreSym);
+document.querySelectorAll('#scene-pills [data-scene]').forEach(p=>{const k=p.dataset.scene;if(k!==S.curScene&&(S.scenes[k]||[]).some(sym=>wbMatch(sym,heard))){p.classList.add('pulsing');n++}});
+return n;
 }
 function hlKw(txt){
-document.querySelectorAll('.pulsing').forEach(b=>b.classList.remove('pulsing'));
-const ws=txt.split(/\s+/);
-document.querySelectorAll('[data-kw]').forEach(b=>{
-if(ws.some(w=>w.length>2&&(b.dataset.kw||'').includes(w))){b.classList.add('pulsing');setTimeout(()=>b.classList.remove('pulsing'),5000)}
-});
+const words=wbWords(txt);if(!words.length)return;
+_hear={text:txt.trim(),words,until:Date.now()+5000,found:true};
+const n=wbPaint();_hear.found=n>0;wbUI();
+if(n){/* bring a match into view only if none can be seen */
+const box=document.getElementById('vs').getBoundingClientRect(),top=box.top+(document.getElementById('wb-bar').offsetHeight||0);
+const lit=[...document.querySelectorAll('#vs .pulsing')];
+if(!lit.some(e=>{const r=e.getBoundingClientRect();return r.top>=top-4&&r.bottom<=box.bottom+4}))lit[0].scrollIntoView({block:'center',behavior:'smooth'});
+}
+clearTimeout(_hearTimer);_hearTimer=setTimeout(()=>{document.querySelectorAll('.pulsing').forEach(b=>b.classList.remove('pulsing'))},5000);
+}
+function startMic(){
+_wbErr='';
+if(!allowed('mic')){wbUI();return}
+const SR=wbSR();if(!SR){wbUI();toast('This browser can’t listen for words');return}
+if(window._ambientRecog)stopAmbientListen();
+let rec,began=0;
+try{
+rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang='en-US';
+rec.onresult=e=>{if(S.rec===rec)hlKw(e.results[e.results.length-1][0].transcript)};
+rec.onerror=e=>{
+if(S.rec!==rec||e.error==='no-speech'||e.error==='aborted')return;
+_wbErr=e.error==='network'?'Listening needs internet right now.':/not-allowed/.test(e.error)?'The microphone isn’t allowed. Check the browser’s permission.':'Listening stopped. Tap to try again.';
+stopMic(true);toast(_wbErr,3500);
+};
+rec.onend=()=>{
+if(S.rec!==rec||!S.isListening)return;
+_wbFast=Date.now()-began<1000?_wbFast+1:0;
+if(_wbFast<4){try{began=Date.now();rec.start();return}catch(e){}}
+_wbErr='Listening stopped. Tap to try again.';stopMic(true);toast(_wbErr,3500);
+};
+began=Date.now();_wbFast=0;rec.start();
+}catch(e){_wbErr='Listening couldn’t start. Tap to try again.';wbUI();toast(_wbErr,3500);return}
+S.rec=rec;S.isListening=true;_hear=null;document.body.classList.add('mic-on');
+wbUI();document.getElementById('vs').scrollTop=0;haptic(50);
+}
+function stopMic(quiet){
+const r=S.rec;S.rec=null;S.isListening=false;_hear=null;clearTimeout(_hearTimer);
+if(r){try{r.stop()}catch(e){}}
+document.body.classList.remove('mic-on');
+document.querySelectorAll('.pulsing').forEach(b=>b.classList.remove('pulsing'));wbUI();
+if(quiet!==true)toast('Stopped listening');
 }
 function haptic(ms=38){if(S.haptic&&navigator.vibrate)navigator.vibrate(ms)}
 function saveHistory(text){
@@ -6235,8 +6329,6 @@ function toggleHdrMenu(){
   m.setAttribute('aria-hidden',!open);
   if(open){
     setTimeout(()=>{document.addEventListener('click',_hmDocClick,{once:true})},10);
-    const micItem=document.getElementById('hm-mic');
-    if(micItem)micItem.classList.toggle('on',!!S.isListening);
   }
 }
 function _hmDocClick(e){
@@ -6247,8 +6339,7 @@ function _hmDocClick(e){
 function hmAct(kind){
   const m=document.getElementById('hdr-menu');if(m)m.classList.remove('open');
   haptic(30);
-  if(kind==='mic')toggleMic();
-  else if(kind==='kb')openKeyboard();
+  if(kind==='kb')openKeyboard();
   else if(kind==='pin')openPinned();
   else if(kind==='settings')openSettings();
 }
@@ -7231,7 +7322,7 @@ function _dwellTick(){
 </script>
 <script>
 // Never keep listening or recording once the app is out of sight.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(window._ambientRecog)stopAmbientListen();if(V2_AUDIO.recorder)stopRecSlot();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(S.isListening)stopMic(true);if(window._ambientRecog)stopAmbientListen();if(V2_AUDIO.recorder)stopRecSlot();});
 </script>
 <div class="ov ov-c" id="ov-polish" onclick="closeOv('ov-polish',event)">
   <div class="dr-c">
@@ -7489,6 +7580,7 @@ function flipAllow(k){
 SAFE[k]=!SAFE[k];ls('jvox-allow',JSON.stringify(SAFE));syncSafetyBtns();
 if(k==='mic'&&!SAFE.mic){if(window._ambientRecog)stopAmbientListen();if(S.isListening)stopMic();if(V2_AUDIO.recorder)stopRecSlot();}
 if(k==='camera'&&!SAFE.camera&&V2_cameraStream)closeCameraModal();
+wbUI();
 if(k==='location'){V2_GEO.checked=false;if(S.view==='aura')initGeoSense();}
 refreshAuraAI();
 }
