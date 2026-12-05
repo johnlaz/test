@@ -5,7 +5,7 @@
  */
 
 // TEST COPY: johnlaz.github.io is shared by other apps, so only ever touch jvox-test caches
-const CACHE_NAME = 'jvox-test-v5.7-natural6';
+const CACHE_NAME = 'jvox-test-v6.1-1';
 
 // Recorded phrases live in their own cache so app updates never throw them away
 const CLIP_CACHE = 'jvoxtest-clips';
